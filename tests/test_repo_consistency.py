@@ -331,6 +331,10 @@ def test_push_allow_rule_does_not_outrun_the_push_deny_rules() -> None:
         "git push origin claude/x -f",
         "git push origin claude/x:main",
         "git push origin claude/x:master",
+        "git push origin claude/x main",
+        "git push origin claude/x HEAD:refs/heads/main",
+        "git push origin claude/x +claude/y",
+        "git push origin claude/x --mirror",
         "git push origin main",
         "git push origin master",
     ]

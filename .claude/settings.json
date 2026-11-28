@@ -81,6 +81,7 @@
       "Bash(git push origin master:*)",
       "Bash(git push *:main*)",
       "Bash(git push *:master*)",
+      "Bash(git push origin claude/* *)",
       "Bash(git reset --hard:*)",
       "Bash(git rebase -i:*)"
     ]
