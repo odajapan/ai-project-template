@@ -385,7 +385,8 @@ graph vocabulary"):
   totals, so how many rounds a PR takes is measured, not remembered.
 - **Modes** — `/pr-review --no-fix` (or `/finish-task --no-fix`) runs
   the lane pass, the Done-when check, one review, and the triage without
-  editing anything. `/pr-review ultra` hands the PR number to the cloud
+  editing, committing, or pushing a file; its only write is the run
+  record above. `/pr-review ultra` hands the PR number to the cloud
   `/code-review` and reports later, so it implies `--no-fix`.
 - **Milestones** — `/start-task` and `/land` run the template-drift
   check and print one line when the upstream template has moved

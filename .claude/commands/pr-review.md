@@ -53,8 +53,8 @@ user to decide.
   not reported as contradicting `--no-fix`.
 - **`--no-fix` — review only.** The lane pass and Done-when check
   (steps 4–5), one review, then the triage (step 7), the report (step 9)
-  and the candidate constraints (step 10). Nothing is edited, committed,
-  or pushed.
+  and the candidate constraints (step 10). No file is edited, committed,
+  or pushed; the one write is 9a's run record in the PR body.
 - **`ultra`** implies `--no-fix`: it runs in the cloud and returns its
   findings later, so there is nothing to loop on.
 
