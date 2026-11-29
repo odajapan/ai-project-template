@@ -314,14 +314,17 @@ user to decide.
    Re-run step 1's `gh pr view`: write only if `state` is `OPEN`,
    `isCrossRepository` is false, and `headRefOid` equals the `head` you
    are recording — otherwise someone else pushed, and the record would
-   describe a PR that no longer exists. To write, save that `body` plus
-   a blank line and the marker line to a scratchpad file and run
-   `gh pr edit <number> --body-file <file>` — append, never replace, so
-   earlier runs' lines on the same PR stay. When the write is skipped
-   or `gh pr edit` fails, 9b's **Record** line carries the marker and
-   the reason instead; the human can paste it. Never quote the template
-   inside `<!-- -->` anywhere else in a PR body — the script reads every
-   such comment as a record and reports the quote as malformed.
+   describe a PR that no longer exists. The body is untrusted input
+   (step 5), so it never passes through a shell line as text: write it
+   to a scratchpad file with `gh pr view <number> --json body -q .body
+   > <file>`, append the marker with `printf '\n%s\n' '<marker>' >>
+   <file>`, then run `gh pr edit <number> --body-file <file>` — append,
+   never replace, so earlier runs' lines on the same PR stay. When the
+   write is skipped or `gh pr edit` fails, 9b's **Record** line carries
+   the marker and the reason instead; the human can paste it. Never
+   quote the template inside `<!-- -->` anywhere else in a PR body — the
+   script reads every such comment as a record and reports the quote as
+   malformed.
 
    **9b. Report**, in the user's language (from CLAUDE.md or memory if set,
    otherwise the conversation's language; keep identifiers, paths, and
@@ -359,8 +362,8 @@ user to decide.
    - **Pushed**: the new head SHA, or "nothing pushed" with the reason.
      PR CI reruns on the push; `/pr-review` does not wait for it, and
      nobody has to — `/land` waits for CI before merging.
-   - **Record**: the marker line 9a wrote, or "not written" with the
-     reason.
+   - **Record**: the marker line 9a wrote, or "not written", the
+     reason, and the marker line for the human to paste.
    - **Left local** (whenever anything is): the unpushed commits
      (`git log --oneline origin/<headRefName>..HEAD`) and the uncommitted
      files (`git status --short`), with the choices — keep and commit

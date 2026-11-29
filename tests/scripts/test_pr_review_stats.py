@@ -234,7 +234,7 @@ def test_main_reports_gh_failure(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 # ---------------------------------------------------------------------------
-# /pr-review step 9b must write exactly what this script reads.
+# /pr-review step 9a must write exactly what this script reads.
 
 _COMMAND_FILE = REPO_ROOT / ".claude" / "commands" / "pr-review.md"
 _MARKER_LINE = re.compile(r"^\s*(<!--\s*pr-review:.*?-->)\s*$", re.M)
@@ -248,7 +248,7 @@ def test_pr_review_command_marker_template_matches_fields() -> None:
     )
     keys = re.findall(r"(\w+)=<", templates[0])
     assert tuple(keys) == stats.FIELDS, (
-        "the marker keys in .claude/commands/pr-review.md step 9b and FIELDS in "
+        "the marker keys in .claude/commands/pr-review.md step 9a and FIELDS in "
         "scripts/pr_review_stats.py have drifted apart"
     )
     assert "scripts/pr_review_stats.py" in text
