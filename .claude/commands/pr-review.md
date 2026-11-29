@@ -249,7 +249,8 @@ user to decide.
    label it `verifier: <verdict>`. Items over the cap stay No action, labelled
    `not verified (cap)`; style and beyond-Done-when items are labelled
    with their kind. Called this way the verifier reads code only, so a
-   verdict edits and pushes nothing and `--no-fix` stays write-free.
+   verdict edits and pushes nothing and adds no write to `--no-fix`
+   beyond the two the Modes section names.
 8. **Fix and re-review** (fix loop only).
    1. If a Fix item repeats a finding already fixed in an earlier round
       (the same problem in the same function or section — match on the
@@ -443,8 +444,8 @@ user to decide.
 
 - To review a specific module or path rather than the PR, call
   `/code-review <level> <path>` directly.
-- Every round is a full opus review of the PR, plus up to three opus
-  `verifier` calls when the round set findings aside as not a problem,
-  so the default loop can cost up to ten reviews. Use `--no-fix` when
-  you only want the findings.
+- Every round is a full opus review of the PR, so the default loop can
+  cost up to ten reviews, plus up to three opus `verifier` calls per
+  round when it set findings aside as not a problem. Use `--no-fix`
+  when you only want the findings.
 - Never merge — merging stays with `/land` and a human.
