@@ -450,15 +450,49 @@ def test_run_done_when_commands_records_exit_and_tail(
         out="\n".join(f"line {n}" for n in range(30)),
         err="boom",
     )
-    procs.answer("pytest", out="2 passed\n")
+    procs.answer(sys.executable, "-m", "pytest", out="2 passed\n")
     result = steps.classify_done_when(BODY)
     steps.run_done_when_commands(result, tmp_path)
     ran = result["items"][0]
     assert ran["exit_code"] == 2
+    assert ran["ran"] == ["make", "check"]
     assert len(ran["output_tail"]) == steps.OUTPUT_TAIL_LINES
     assert ran["output_tail"][-1] == "boom"
     assert "exit_code" not in result["items"][3], "the rg line must never run"
-    assert [call[0] for call in procs.calls] == ["make", "pytest"]
+    assert [call[:3] for call in procs.calls] == [
+        ["make", "check"],
+        [sys.executable, "-m", "pytest"],
+    ]
+
+
+def test_command_to_run_prefers_the_checkout_venv(tmp_path: Path) -> None:
+    pytest_line = ["pytest", "tests/scripts", "-q"]
+    assert steps.command_to_run(pytest_line, tmp_path) == [
+        sys.executable, "-m", "pytest", "tests/scripts", "-q"
+    ]  # fmt: skip
+    venv_python = tmp_path / ".venv" / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.touch()
+    assert steps.command_to_run(pytest_line, tmp_path)[0] == str(venv_python)
+    assert steps.command_to_run(["make", "check"], tmp_path) == ["make", "check"]
+
+
+def test_run_done_when_commands_records_a_missing_executable(
+    tmp_path: Path,
+) -> None:
+    def missing(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        if cmd[0] == "make":
+            return subprocess.CompletedProcess(cmd, 0, "ok\n", "")
+        raise FileNotFoundError(2, "No such file or directory", cmd[0])
+
+    result = steps.classify_done_when(BODY)
+    with mock.patch.object(steps.subprocess, "run", missing):
+        steps.run_done_when_commands(result, tmp_path)
+    assert result["items"][0]["exit_code"] == 0
+    failed = result["items"][1]
+    assert failed["exit_code"] is None
+    assert failed["output_tail"][0].startswith("could not run ")
+    assert "No such file" in failed["output_tail"][0]
 
 
 # --- step 9a: record ----------------------------------------------------------
@@ -630,7 +664,7 @@ def test_main_done_when_run_executes_only_allowlisted_commands(
 ) -> None:
     procs.answer("git", "rev-parse", "--show-toplevel", out=f"{tmp_path}\n")
     procs.answer("make", "check", out="ok\n")
-    procs.answer("pytest", out="2 passed\n")
+    procs.answer(sys.executable, "-m", "pytest", out="2 passed\n")
     pr_file = tmp_path / "pr.json"
     pr_file.write_text(json.dumps(_pr()))
     code, result = _main(["done-when", "--pr-file", str(pr_file), "--run"], capsys)

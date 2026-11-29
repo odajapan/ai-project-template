@@ -415,15 +415,37 @@ def classify_done_when(body: str, *, cross_repository: bool = False) -> dict[str
     return {"status": "ok", "items": out}
 
 
+def checkout_python(cwd: Path) -> str:
+    """The interpreter whose ``pytest`` tests this checkout: its .venv, else ours."""
+
+    venv_python = cwd / ".venv" / "bin" / "python"
+    return str(venv_python) if venv_python.exists() else sys.executable
+
+
+def command_to_run(argv: Sequence[str], cwd: Path) -> list[str]:
+    """``make`` uses the checkout's .venv itself; ``pytest`` must be made to."""
+
+    if argv and argv[0] == "pytest":
+        return [checkout_python(cwd), "-m", "pytest", *argv[1:]]
+    return list(argv)
+
+
 def run_done_when_commands(result: dict[str, Any], cwd: Path) -> dict[str, Any]:
     """Run every ``runnable`` item of *result* in *cwd*; record exit code and tail."""
 
     for item in result["items"]:
         if not item.get("runnable"):
             continue
-        completed = subprocess.run(
-            item["argv"], cwd=cwd, check=False, capture_output=True, text=True
-        )
+        command = command_to_run(item["argv"], cwd)
+        item["ran"] = command
+        try:
+            completed = subprocess.run(
+                command, cwd=cwd, check=False, capture_output=True, text=True
+            )
+        except OSError as exc:
+            item["exit_code"] = None
+            item["output_tail"] = [f"could not run {command[0]}: {exc}"]
+            continue
         output = completed.stdout.splitlines() + completed.stderr.splitlines()
         item["exit_code"] = completed.returncode
         item["output_tail"] = output[-OUTPUT_TAIL_LINES:]
