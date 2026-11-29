@@ -63,10 +63,14 @@ main`.
    silence reads as "no drift". A merge is the natural point to look
    upstream: if it prints a line, relay it and suggest `/template-sync`
    as the next task. Silence means nothing to do.
-8. **Suggest `/clear`.** Per the "Session hygiene" section in CLAUDE.md,
-   propose `/clear` with a one-line handoff — but only if the working
-   tree is clean and nothing is still running. If the drift check
-   reported anything, put it in the handoff line.
+8. **Write the handoff to memory, then suggest `/clear`.** Per the
+   "Session hygiene" section in CLAUDE.md: first record in memory the
+   merged PR number and SHA, the remaining plan, any manual step still
+   open, and the learning-edge candidates; then propose `/clear` with a
+   one-line handoff — a copy of that record for the human, who starts
+   the next session with "next". Only if the working tree is clean and
+   nothing is still running. If the drift check reported anything, put
+   it in memory and in the handoff line.
 
 If any step blocks and the cause is non-obvious, stop and report before
 guessing. Never use `gh pr merge` outside this human-initiated flow.

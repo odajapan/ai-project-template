@@ -17,7 +17,7 @@ suggested_sequence:
   - gh pr create with PR template (Done when filled in)
   - report PR URL
   - watch CI in the background and run /pr-review at once (autonomous runs too)
-  - suggest /clear with handoff after merge
+  - after merge: write the handoff to memory, then suggest /clear
 ---
 
 # /finish-task — wrap up an autonomous task
@@ -70,10 +70,12 @@ Steps:
    `/land` waits for CI itself, so nobody needs to poll it afterwards.
    Do not run `gh pr merge` — merging is a human decision.
 8. After the human has merged the PR and any follow-through (pipeline
-   re-runs, deploys) is done, proactively suggest `/clear` with a
-   one-line handoff (open questions, premise of the next task), per
-   the "Session hygiene" section in CLAUDE.md. Never suggest it
-   mid-task or while anything is still running.
+   re-runs, deploys) is done, write the handoff to memory (merged PR
+   and SHA, remaining plan, open manual steps, learning-edge
+   candidates), then proactively suggest `/clear` with a one-line
+   handoff — a copy for the human, who resumes with "next" — per the
+   "Session hygiene" section in CLAUDE.md. Never suggest it mid-task
+   or while anything is still running.
 
 If any step blocks and the cause is non-obvious, stop and ask before
 guessing.
