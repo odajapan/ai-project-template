@@ -602,6 +602,13 @@ def test_pr_review_no_action_bucket_is_verified() -> None:
     )
     missing = [v for v in VERIFIER_VERDICTS if f"`{v}`" not in passage]
     assert not missing, f"step 7 does not say what to do on verdict {missing}"
+    # The verifier's verdict is about the claim it is handed. Hand it the
+    # refutation and every verdict reads backwards (review of PR #101, R1).
+    assert "the finding verbatim as the claim to verify" in passage, (
+        "step 7 must hand the verifier the finding as the claim; a REFUTED "
+        "verdict then means the finding is wrong, which is what keeps No action"
+    )
+    assert "refutation as the claim" not in passage
     rubric = (REPO_ROOT / ".claude" / "agents" / "verifier.md").read_text()
     missing = [v for v in VERIFIER_VERDICTS if f"**{v}**" not in rubric]
     assert not missing, (

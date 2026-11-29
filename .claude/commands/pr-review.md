@@ -234,14 +234,16 @@ user to decide.
    code can settle, so they are not verified. Take the "not a problem"
    items, at most 3 per round, most severe first, and run the
    `verifier` agent on each — one finding per agent, in parallel — with
-   the finding verbatim, the diff file's path, the absolute path from
-   `git rev-parse --show-toplevel` as in step 6, and this command's
-   refutation as the claim to attack. Its verdict decides the bucket:
-   `REFUTED` keeps No action, labelled `verifier: REFUTED`;
-   `CONFIRMED` or `PLAUSIBLE` means the refutation did not hold, so
-   triage the finding again as if it had never been refuted — Fix, or
-   Ask when an Ask condition holds — and label it `verifier:
-   <verdict>`. Items over the cap stay No action, labelled
+   the finding verbatim as the claim to verify, this command's
+   refutation as the counter-evidence to test, the diff file's path,
+   and the absolute path from `git rev-parse --show-toplevel` as in
+   step 6. The verifier argues the refuting side of the claim it is
+   given, so its verdict is about the finding, never about the
+   refutation: `REFUTED` means the finding is wrong and keeps No action,
+   labelled `verifier: REFUTED`; `CONFIRMED` or `PLAUSIBLE` means the
+   finding survived the refutation, so triage it again as if it had
+   never been refuted — Fix, or Ask when an Ask condition holds — and
+   label it `verifier: <verdict>`. Items over the cap stay No action, labelled
    `not verified (cap)`; style and beyond-Done-when items are labelled
    with their kind. The verifier reads code only; a verdict edits and
    pushes nothing by itself, so it is safe in `--no-fix` too.
