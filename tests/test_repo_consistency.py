@@ -193,6 +193,123 @@ def test_pr_template_sections_match_agents_md() -> None:
     )
 
 
+# Learning edge from /pr-review on PR #93: the README's "Project structure"
+# tree and its slash-command list are prose copies of the repository layout
+# and of .claude/commands/, and both had drifted for weeks before a README
+# rewrite noticed. These checks make the two copies a gate: every path the
+# tree names must exist (gitignored runtime directories excepted), and every
+# `/command` the README names must be a project command, a skill, or one of
+# the Claude Code built-ins listed here.
+
+README = REPO_ROOT / "README.md"
+# Claude Code's own commands, which have no file under .claude/.
+BUILTIN_SLASH_COMMANDS = {"clear", "code-review"}
+# "├── name/   ← note" or "└── a, b, c"; the prefix is one 4-column group
+# ("│   " or "    ") per nesting level.
+_TREE_ENTRY = re.compile(r"^((?:(?:│|\s)\s{3})*)(?:├|└)── (.+?)\s*(?:←.*)?$")
+_SLASH_COMMAND = re.compile(r"`/([a-z][a-z-]*)(?=[` ])")
+
+
+def _fenced_block_after(text: str, heading: str) -> str:
+    section = text.split(f"## {heading}", 1)[1]
+    return section.split("```", 2)[1]
+
+
+def _tree_paths(tree: str) -> list[str]:
+    paths: list[str] = []
+    parents: list[str] = []
+    for line in tree.splitlines():
+        match = _TREE_ENTRY.match(line)
+        if not match:
+            continue  # a continuation of the previous entry's note
+        depth = len(match.group(1)) // 4
+        for entry in match.group(2).split(", "):
+            name = entry.strip().rstrip("/")
+            if "<" in name:
+                continue  # a placeholder such as skills/<name>/SKILL.md
+            paths.append("/".join([*parents[:depth], name]))
+        parents[depth:] = [name]
+    return paths
+
+
+def _gitignored(path: str) -> bool:
+    # A directory-only pattern (`.claude/worktrees/`) matches a path that does
+    # not exist only when the query carries the trailing slash; CI checks out
+    # a tree without the runtime directories a local clone has grown.
+    for candidate in (path, path + "/"):
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", candidate],
+            cwd=REPO_ROOT,
+            capture_output=True,
+        )
+        if result.returncode == 0:
+            return True
+    return False
+
+
+def test_readme_tree_paths_exist() -> None:
+    tree = _fenced_block_after(README.read_text(), "Project structure")
+    paths = _tree_paths(tree)
+    assert len(paths) > 20, "the README tree parser found almost nothing"
+    missing = [
+        path
+        for path in paths
+        if not (REPO_ROOT / path).exists() and not _gitignored(path)
+    ]
+    assert not missing, (
+        f"README.md 'Project structure' names paths that do not exist: {missing}"
+    )
+
+
+def test_readme_tree_parser_nests_paths() -> None:
+    tree = (
+        "├── top.md          ← a note\n"
+        "├── pkg/\n"
+        "│   ├── a.py, b.py\n"
+        "│   │                    ← continued note\n"
+        "│   └── sub/\n"
+        "│       └── deep.txt\n"
+        "└── skills/<name>/SKILL.md\n"
+    )
+    assert _tree_paths(tree) == [
+        "top.md",
+        "pkg",
+        "pkg/a.py",
+        "pkg/b.py",
+        "pkg/sub",
+        "pkg/sub/deep.txt",
+    ]
+
+
+def _slash_commands(text: str) -> list[tuple[int, str]]:
+    return [
+        (number, name)
+        for number, line in _prose_lines(text)
+        for name in _SLASH_COMMAND.findall(line)
+    ]
+
+
+def test_readme_slash_commands_exist() -> None:
+    found = _slash_commands(README.read_text())
+    assert found, "no `/command` mentions found — the regex is broken"
+    unknown = [
+        f"README.md:{line}: /{name}"
+        for line, name in found
+        if name not in BUILTIN_SLASH_COMMANDS
+        and not (COMMANDS_DIR / f"{name}.md").exists()
+        and not (REPO_ROOT / ".claude" / "skills" / name / "SKILL.md").exists()
+    ]
+    assert not unknown, (
+        "README.md names slash commands with no file under .claude/commands/ "
+        f"or .claude/skills/ (add to BUILTIN_SLASH_COMMANDS if built in): {unknown}"
+    )
+
+
+def test_readme_slash_command_parser_skips_code_blocks() -> None:
+    text = "Run `/land 93`.\n```\n/not-a-command\n```\nThen `/clear`.\n"
+    assert _slash_commands(text) == [(1, "land"), (5, "clear")]
+
+
 # Learning edge from the Deploy runs on main after PR #71-#73: the preflight
 # job listed self-hosted runners with GITHUB_TOKEN, which GitHub never grants
 # the Administration permission that endpoint needs, so every run 403'd --
