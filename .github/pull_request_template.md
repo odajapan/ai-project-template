@@ -24,7 +24,11 @@ $ make check
 ## Done when
 
 <!-- The task's definition of done, as declared in /start-task: one
-     pass/fail check per line. /pr-review marks each one ✓ / ✗. -->
+     line per check — an allowlisted command with its expected result
+     (`make check` → exit 0, `pytest tests/… -q` → N passed), or a
+     statement ending in `(manual)`; `(assumed)` marks lines an
+     autonomous run wrote without the human. /pr-review runs the
+     commands, reads for the rest, and marks each one ✓ / ✗. -->
 
 - 
 - 

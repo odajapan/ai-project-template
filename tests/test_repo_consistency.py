@@ -193,6 +193,46 @@ def test_pr_template_sections_match_agents_md() -> None:
     )
 
 
+# Learning edge from /pr-review on PR #93: `(assumed)` Done-when lines written
+# as prose tripped on built-in commands and gitignored directories, and the
+# review could only read them, not run them. /start-task now types each line
+# as an allowlisted command with its expected result or a `(manual)`
+# statement, and /pr-review step 5 runs exactly that allowlist. The allowlist
+# and the two tags are spelled out in both command files and in the PR
+# template's comment; these checks keep the three copies in step.
+
+DONE_WHEN_COMMANDS = (
+    "`make check`",
+    "`make test`",
+    "`make lint`",
+    "`make typecheck`",
+    "`pytest`",
+)
+DONE_WHEN_TAGS = ("(manual)", "(assumed)")
+
+
+def test_done_when_allowlist_named_in_start_task_and_pr_review() -> None:
+    for name in ("start-task.md", "pr-review.md"):
+        text = (COMMANDS_DIR / name).read_text()
+        missing = [
+            item for item in (*DONE_WHEN_COMMANDS, *DONE_WHEN_TAGS) if item not in text
+        ]
+        assert not missing, (
+            f".claude/commands/{name} no longer names the Done-when allowlist "
+            f"items or tags {missing} — /start-task and /pr-review step 5 drifted"
+        )
+
+
+def test_done_when_tags_named_in_pr_template() -> None:
+    template = (REPO_ROOT / ".github" / "pull_request_template.md").read_text()
+    section = template.split("## Done when", 1)[1].split("\n## ", 1)[0]
+    missing = [tag for tag in DONE_WHEN_TAGS if tag not in section]
+    assert not missing, (
+        "the `## Done when` comment in .github/pull_request_template.md no "
+        f"longer explains the tags {missing}"
+    )
+
+
 # Learning edge from the Deploy runs on main after PR #71-#73: the preflight
 # job listed self-hosted runners with GITHUB_TOKEN, which GitHub never grants
 # the Administration permission that endpoint needs, so every run 403'd --

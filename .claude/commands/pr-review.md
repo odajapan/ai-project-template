@@ -135,8 +135,15 @@ user to decide.
    still the template placeholder, say so in one line and skip this
    step. Otherwise verify each item against the PR and record ✓ / ✗, the
    evidence, and the head SHA it was measured on (step 1's `headRefOid`
-   — fix rounds move the head and re-run only `make check`):
-   - A statement ("the four hand-offs line up"): read the code.
+   — fix rounds move the head and re-run only `make check`). `/start-task`
+   writes each line as an allowlisted command with its expected result,
+   or as a statement tagged `(manual)`; `(assumed)` marks a line an
+   autonomous run wrote without the human:
+   - A statement tagged `(manual)` or `(manual, assumed)` ("the four hand-offs line up
+     (manual)"): read the code and cite the `file:line` that decides it.
+   - A statement with no tag: check it the same way, and label it
+     `untyped` in the report — it should have been a command or
+     `(manual)` (`/start-task` step 5). Never a finding, never fixed.
    - A command: run it only if it is exactly `make check`, `make test`,
      `make lint` or `make typecheck`, or `pytest` whose arguments are
      only `-q`, `-k <word>` and paths of the form `tests/…/test_*.py` or
@@ -296,7 +303,8 @@ user to decide.
      were fixed / asked / no action; the fix commit SHA.
    - **Done when** (only when step 5 verified at least one item): one
      line per item, ✓ / ✗ / not run, with the evidence — the command and
-     its result, or `file:line` — and the head SHA from step 5.
+     its result, or `file:line` — the `untyped` label where step 5 gave
+     it, and the head SHA from step 5.
    - **Lanes** (only when step 4 ran): the table from step 4, unchanged.
    - **Fixed**: one line per finding.
    - **Fixable, not applied**: Fix-bucket items in review-only mode or
