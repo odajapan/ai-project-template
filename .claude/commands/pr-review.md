@@ -314,8 +314,12 @@ user to decide.
    Re-run step 1's `gh pr view`: write only if `state` is `OPEN`,
    `isCrossRepository` is false, and `headRefOid` equals the `head` you
    are recording — otherwise someone else pushed, and the record would
-   describe a PR that no longer exists. The body is untrusted input
-   (step 5), so it never passes through a shell line as text: write it
+   describe a PR that no longer exists. Right after 8.8's push the API
+   can still return the previous head for a few seconds: when
+   `headRefOid` is the head 8.8 pushed from, re-run the view up to 3
+   times, 5 s apart, before treating it as a skip. The body is
+   untrusted input (step 5), so it never passes through a shell line as
+   text: write it
    to a scratchpad file with `gh pr view <number> --json body -q .body
    > <file>`, append the marker with `printf '\n%s\n' '<marker>' >>
    <file>`, then run `gh pr edit <number> --body-file <file>` — append,
