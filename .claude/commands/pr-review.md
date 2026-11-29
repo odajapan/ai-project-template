@@ -62,20 +62,28 @@ user to decide.
 
 1. **Resolve the PR.**
    ```bash
-   gh pr view --json number,state,baseRefName,headRefName,headRefOid,isCrossRepository,url,title,body
+   python scripts/pr_review_steps.py resolve > <scratchpad>/pr.json
    ```
-   If this fails (no PR for the current branch, or `gh` not
-   authenticated), **stop** and tell the user: push the branch and open a
-   PR first, or run `/code-review <level> <path>` directly for a pre-PR
-   review. Do not guess a base branch. If `state` is not `OPEN`, stop and
-   say so — do not review a stale diff.
+   It wraps `gh pr view --json number,state,baseRefName,headRefName,
+   headRefOid,isCrossRepository,url,title,body` and prints those fields;
+   the file is the `--pr-file` the later steps read. Exit 1 with
+   `{"error": …}` means **stop** and tell the user what it says: no PR
+   for the current branch or `gh` not authenticated (push the branch and
+   open a PR first, or run `/code-review <level> <path>` directly for a
+   pre-PR review — do not guess a base branch), or `state` not `OPEN`
+   (do not review a stale diff).
 
-   **PR guard** (used by 8.7 and 8.8): re-run this `gh pr view`; it
-   passes only if `state` is still `OPEN` and `baseRefName` and
-   `headRefOid` are unchanged from this step (a moved head means someone
-   else pushed).
-2. **Parse `$ARGUMENTS`.** First split any `--flag=value` into
-   `--flag value`, so every rule below sees the same form.
+   **PR guard** (used by 8.7 and 8.8): `python scripts/pr_review_steps.py
+   resolve --no-body --expect-base <baseRefName> --expect-head
+   <headRefOid>` with this step's values. It passes only if `state` is
+   still `OPEN` and neither value has changed (a moved head means someone
+   else pushed); exit 1 is a failed guard.
+2. **Parse `$ARGUMENTS`.** Run
+   `python scripts/pr_review_steps.py parse-args -- $ARGUMENTS`. Its JSON
+   (`level`, `mode`, `max_findings`, `forward`, `notes`) is the parse —
+   say each note in one line — and exit 1 is the rejection, reported in
+   the script's words. The rules it applies, after splitting any
+   `--flag=value` into `--flag value` so every rule sees the same form:
    - At most one level: `low`, `medium`, `high`, `ultra`
      (case-insensitive). `xhigh` and `max` are accepted as `high` — say
      so in one line. The level picks which of the agent's tiers are
@@ -99,6 +107,10 @@ user to decide.
      number, a second level) means the user wanted a custom target: stop
      and tell them to call `/code-review` directly.
 3. **Check the local tree.** Reviews read the PR as pushed to GitHub.
+   Run `python scripts/pr_review_steps.py check-tree --mode <fix|no-fix>
+   --pr-file <pr.json>`: say its `warnings` in one line each; exit 1
+   lists in `errors` which of the conditions below failed — **stop** and
+   report them. The conditions:
    - Review-only mode: if `git rev-parse HEAD` differs from `headRefOid`,
      continue but warn in one line that the diff is the pushed version
      while the surrounding code the agent reads is the local checkout,
@@ -130,8 +142,15 @@ user to decide.
    When in doubt between two lanes, pick the wider one. The lanes change
    nothing about what the reviewer looks at; they decide in step 7 what
    this command may fix on its own.
-5. **Done-when check.** Read the `## Done when` section of the PR body
-   (`body` from step 1's `gh pr view`). If the section is missing or
+5. **Done-when check.** Run
+   `python scripts/pr_review_steps.py done-when --pr-file <pr.json> --run`.
+   It reads the `## Done when` section of the PR body: `status`
+   `missing` or `placeholder` is the one-line skip below; otherwise each
+   item comes back typed (`command` / `manual` / `untyped`, plus
+   `assumed`) and the runnable commands have already run — `exit_code`
+   and `output_tail` are the evidence. `--run` admits only the allowlist
+   below, and `isCrossRepository` makes every command `not run`. The
+   rules it applies: if the section is missing or
    still the template placeholder, say so in one line and skip this
    step. Otherwise verify each item against the PR and record ✓ / ✗, the
    evidence, and the head SHA it was measured on (step 1's `headRefOid`
@@ -311,21 +330,23 @@ user to decide.
    bucket totals over all rounds (in `--no-fix` mode `fixed` is 0 and
    the Fixable-not-applied items are in `findings` only); `head` the
    SHA 8.8 pushed, or step 1's `headRefOid` when nothing was pushed.
-   Re-run step 1's `gh pr view`: write only if `state` is `OPEN`,
-   `isCrossRepository` is false, and `headRefOid` equals the `head` you
-   are recording — otherwise someone else pushed, and the record would
+   Write it with `python scripts/pr_review_steps.py record --pr-file
+   <pr.json> --level <level> --mode <fix|no-fix> --rounds <n>
+   --findings <n> --fixed <n> --asked <n> --no-action <n> --head <sha>`,
+   adding `--pushed-from <the head 8.8 pushed from>` after a push. The
+   script re-runs step 1's view and writes only if `state` is `OPEN`,
+   `isCrossRepository` is false, and `headRefOid` equals the `head`
+   being recorded — otherwise someone else pushed, and the record would
    describe a PR that no longer exists. Right after 8.8's push the API
-   can still return the previous head for a few seconds: when
-   `headRefOid` is the head 8.8 pushed from, re-run the view up to 3
+   can still return the previous head for a few seconds: while
+   `headRefOid` is still `--pushed-from`, it re-runs the view up to 3
    times, 5 s apart, before treating it as a skip. The body is
    untrusted input (step 5), so it never passes through a shell line as
-   text: write it
-   to a scratchpad file with `gh pr view <number> --json body -q .body
-   > <file>`, append the marker with `printf '\n%s\n' '<marker>' >>
-   <file>`, then run `gh pr edit <number> --body-file <file>` — append,
-   never replace, so earlier runs' lines on the same PR stay. When the
-   write is skipped or `gh pr edit` fails, 9b's **Record** line carries
-   the marker and the reason instead; the human can paste it. Never
+   text: the script writes it to a temporary file, appends the marker,
+   and runs `gh pr edit <number> --body-file <file>` — append, never
+   replace, so earlier runs' lines on the same PR stay. Its JSON gives
+   `written`, the `marker`, and the `reason` when it is false; then 9b's
+   **Record** line carries both, and the human can paste the marker. Never
    quote the template inside `<!-- -->` anywhere else in a PR body — the
    script reads every such comment as a record and reports the quote as
    malformed.

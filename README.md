@@ -215,6 +215,7 @@ reference skills, is in `.claude/CLAUDE.md`):
 │   ├── jira_task.py       ← Optional Jira <-> GitHub workflow: issue = branch = PR
 │   ├── daily_report.py    ← Lists Jira tickets resolved on a given day
 │   ├── pr_review_stats.py ← Aggregates the /pr-review run records left in PR bodies
+│   ├── pr_review_steps.py ← Runs the deterministic /pr-review steps: resolve, args, tree, Done when, record
 │   ├── new_clone.sh       ← Backs the /new-clone skill
 │   ├── precommit_tool.sh  ← Runs ruff / mypy from this checkout's .venv for pre-commit
 │   └── rename_project.sh
@@ -383,6 +384,10 @@ graph vocabulary"):
   SHA). It does not render; `scripts/pr_review_stats.py` reads the
   comments back through `gh pr list` and prints the per-run table and
   totals, so how many rounds a PR takes is measured, not remembered.
+  The record and the command's other deterministic steps (resolving
+  the PR, parsing the flags, checking the tree, typing the Done-when
+  lines) run through `scripts/pr_review_steps.py`, one JSON object
+  each; the model reads the result instead of applying the rules.
 - **Modes** — `/pr-review --no-fix` (or `/finish-task --no-fix`) runs
   the lane pass, the Done-when check, one review, and the triage without
   editing, committing, or pushing a file; its only write is the run
