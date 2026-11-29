@@ -324,12 +324,13 @@ flowchart TD
     TRI -- Ask --> ASK
     TRI -- "No action" --> NOACT
     FIX -- "re-review: round N+1" --> PRV
+    FIX -- "round 2 changed only Markdown:<br/>re-review skipped" --> PUSH
     TRI -- "Fix bucket empty,<br/>or this was review 10" --> PUSH
     PUSH --> CI
     CI -- red --> WORK
     CI -- green --> LAND
     ASK --> LAND
-    ASK -. "unfixed findings" .-> LE -.-> RULES
+    TRI -. "every finding the loop did not fix" .-> LE -.-> RULES
     RULES -. "constrains the next task" .-> ST
     LAND --> MAIN
 ```
