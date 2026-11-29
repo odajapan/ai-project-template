@@ -52,8 +52,9 @@ Steps:
    when `$ARGUMENTS` contains it. The review's gate is the `make check`
    step 3 already ran, so CI and the review run in parallel instead of
    in series. Say in one line that the default fix loop commits and
-   pushes fixes to the branch (`/finish-task --no-fix` is the read-only
-   alternative). When the watch ends, act on how:
+   pushes fixes to the branch, and that `/finish-task --no-fix` reviews
+   without fixing — its one write is the run record `/pr-review`
+   appends to the PR body. When the watch ends, act on how:
    - `no checks reported` (GitHub has not registered the run yet): wait
      30 s and start the watch again, up to 5 times, then report.
    - every check `pass` or `skipping` → say so in one line, in the
