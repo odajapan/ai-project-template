@@ -236,8 +236,11 @@ user to decide.
    `verifier` agent on each — one finding per agent, in parallel — with
    the finding verbatim as the claim to verify, this command's
    refutation as the counter-evidence to test, the diff file's path,
-   and the absolute path from `git rev-parse --show-toplevel` as in
-   step 6. The verifier argues the refuting side of the claim it is
+   the absolute path from `git rev-parse --show-toplevel` as in
+   step 6, and the instruction to read and cite only — do not run
+   tests or scripts: the agent's own rules allow a `pytest` run, and a
+   test can write into the tree, which no mode of this command may do
+   here. The verifier argues the refuting side of the claim it is
    given, so its verdict is about the finding, never about the
    refutation: `REFUTED` means the finding is wrong and keeps No action,
    labelled `verifier: REFUTED`; `CONFIRMED` or `PLAUSIBLE` means the
@@ -245,8 +248,8 @@ user to decide.
    never been refuted — Fix, or Ask when an Ask condition holds — and
    label it `verifier: <verdict>`. Items over the cap stay No action, labelled
    `not verified (cap)`; style and beyond-Done-when items are labelled
-   with their kind. The verifier reads code only; a verdict edits and
-   pushes nothing by itself, so it is safe in `--no-fix` too.
+   with their kind. Called this way the verifier reads code only, so a
+   verdict edits and pushes nothing and `--no-fix` stays write-free.
 8. **Fix and re-review** (fix loop only).
    1. If a Fix item repeats a finding already fixed in an earlier round
       (the same problem in the same function or section — match on the

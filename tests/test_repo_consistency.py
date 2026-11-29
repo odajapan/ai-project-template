@@ -609,6 +609,12 @@ def test_pr_review_no_action_bucket_is_verified() -> None:
         "verdict then means the finding is wrong, which is what keeps No action"
     )
     assert "refutation as the claim" not in passage
+    # The agent's own rules allow a pytest run, and a test can write into the
+    # tree; the --no-fix promise holds only if the prompt forbids execution.
+    assert "do not run tests or scripts" in passage, (
+        "step 7 must tell the verifier to read and cite only, or a verifier "
+        "test run can leave files in the tree in --no-fix mode"
+    )
     rubric = (REPO_ROOT / ".claude" / "agents" / "verifier.md").read_text()
     missing = [v for v in VERIFIER_VERDICTS if f"**{v}**" not in rubric]
     assert not missing, (
