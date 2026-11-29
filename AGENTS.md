@@ -152,7 +152,9 @@ These apply to every agent, unconditionally:
   — optional scope in parentheses (`feat(llm): …`). Split by logical unit.
 - Run `make check` before **every** commit; fix failures before committing — never
   commit a red tree
-- Open PR with `gh pr create`; body must follow `.github/pull_request_template.md`
+- Open PR with `gh pr create` — or with the harness's own command when it has
+  one (Claude Code: `/finish-task`, which also runs the checks and the
+  review loop); body must follow `.github/pull_request_template.md`
   (sections: Summary, Motivation, Key changes, Test results, Done when,
   Verification steps, Related issues, Checklist — paste the `make check`
   output under Test results; `tests/test_repo_consistency.py` keeps this
