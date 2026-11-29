@@ -15,8 +15,8 @@ suggested_sequence:
   - commit uncommitted changes with conventional commits
   - git push origin <branch>
   - gh pr create with PR template (Done when filled in)
-  - report PR URL; autonomous runs stop
-  - interactive: watch CI in the background and run /pr-review at once
+  - report PR URL
+  - watch CI in the background and run /pr-review at once (autonomous runs too)
   - suggest /clear with handoff after merge
 ---
 
@@ -46,12 +46,15 @@ Steps:
    body. If the task had no scope declaration, write the checks you
    actually ran instead; never leave the section as the template
    placeholder.
-7. Report the PR URL. **Autonomous runs stop here.** In an interactive
-   session, do not wait for CI: start `gh pr checks <number> --watch` in
-   the background and invoke `/pr-review` at once, forwarding `--no-fix`
-   when `$ARGUMENTS` contains it. The review's gate is the `make check`
-   step 3 already ran, so CI and the review run in parallel instead of
-   in series. Say in one line that the default fix loop commits and
+7. Report the PR URL. Do not wait for CI: start `gh pr checks <number>
+   --watch` in the background and invoke `/pr-review` at once — in an
+   autonomous run too, with the same default fix loop; `/pr-review`
+   step 2 knows the run is autonomous and posts its report to the PR
+   when a human must act on it. Forward `--no-fix` when `$ARGUMENTS`
+   contains it. The review's gate is the `make check` step 3 already
+   ran, so CI and the review run in parallel instead of in series. An
+   autonomous run ends after the review's report — it never merges.
+   Say in one line that the default fix loop commits and
    pushes fixes to the branch (`/finish-task --no-fix` is the read-only
    alternative). When the watch ends, act on how:
    - `no checks reported` (GitHub has not registered the run yet): wait

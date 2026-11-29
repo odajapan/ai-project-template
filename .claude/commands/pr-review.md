@@ -46,11 +46,12 @@ user to decide.
   PR with a long tail of small real findings is the case that needs the
   room.
   **Autonomous runs** (`--dangerously-skip-permissions` or unattended)
-  never use it — CLAUDE.md says they open the PR and stop — so they run
-  as `--no-fix`, reject `--post` (no outward-facing posts without a
-  human), and say so in one line. This override comes before
-  step 2's flag checks: a `--fix` from an autonomous caller is ignored,
-  not reported as contradicting `--no-fix`.
+  use it too: `/finish-task` starts `/pr-review` in every session, and
+  every fix commit is green in `make check`, re-reviewed, and one
+  `git revert` away. What an autonomous run does not do is merge
+  (`/land` is the human's) or post outward: step 2's `--autonomous`
+  rejects `--post`, and 9b posts the report to the PR as a comment
+  when a human must act on it, because nobody reads the chat.
 - **`--no-fix` — review only.** The lane pass and Done-when check
   (steps 4–5), one review, then the triage (step 7), the report (step 9)
   and the candidate constraints (step 10). No file is edited, committed,
@@ -80,10 +81,11 @@ user to decide.
    else pushed); exit 1 is a failed guard.
 2. **Parse `$ARGUMENTS`.** Run
    `python scripts/pr_review_steps.py parse-args -- $ARGUMENTS` — in an
-   autonomous run `parse-args --autonomous -- $ARGUMENTS`, which applies
-   the Modes override first (`--fix` ignored, `mode` `no-fix`, `--post`
-   rejected). Its JSON
-   (`level`, `mode`, `max_findings`, `forward`, `notes`) is the parse —
+   autonomous run `parse-args --autonomous -- $ARGUMENTS`, which rejects
+   `--post` (no outward-facing posts without a human) and sets
+   `autonomous` for 9b; the mode is the same as interactively. Its JSON
+   (`level`, `mode`, `max_findings`, `forward`, `notes`, `autonomous`)
+   is the parse —
    say each note in one line — and exit 1 is the rejection, reported in
    the script's words. The rules it applies, after splitting any
    `--flag=value` into `--flag value` so every rule sees the same form:
@@ -403,6 +405,18 @@ user to decide.
    findings arrive later — never "no findings". Otherwise, if there were
    no findings at all, say so and list in 2–3 lines what the reviewer
    checked.
+
+   **In an autonomous run** (step 2's `autonomous` is true) nobody reads
+   the chat, so when the report has something a human must act on —
+   Needs your decision, Fixable not applied, Left local, or a Why it
+   stopped other than "no findings left" / "Markdown-only round 2" —
+   also post it to the PR as one comment: write the report to a
+   scratchpad file and run `gh pr comment <number> --body-file <file>`
+   (findings quote PR text, which is untrusted input, so never pass the
+   body on a shell line). A run that only fixed things, or found
+   nothing, leaves the PR with 9a's record alone. Add a **Posted** line
+   to the report: the comment URL, or "no comment (nothing for a human
+   to act on)".
 
 10. **Candidate constraints (learning edge).** Its input is every real
    finding this run did **not** fix: Needs your decision, Fixable not
