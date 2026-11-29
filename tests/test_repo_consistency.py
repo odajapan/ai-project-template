@@ -310,6 +310,21 @@ def test_mcp_example_keeps_only_servers_under_mcp_servers() -> None:
         )
 
 
+# A `model` in a project settings file re-applies on every launch and outranks
+# the user-level default that /model saves, so the committed settings.json
+# dropped it. The example kept a live `"model"` key until a downstream review
+# of #88-#90 (2026-11) noticed it reintroduced the override for whoever copied it.
+@pytest.mark.parametrize(
+    "name", [".claude/settings.json", ".claude/settings.local.json.example"]
+)
+def test_project_settings_do_not_pin_a_model(name: str) -> None:
+    settings = json.loads((REPO_ROOT / name).read_text())
+    assert "model" not in settings, (
+        f"{name} sets `model`, which overrides each user's /model pick; "
+        "describe it as an opt-in in $comment_model instead"
+    )
+
+
 def _bash_rule_matches(rule: str, command: str) -> bool:
     # Claude Code's two Bash wildcards: a trailing `:*` matches the prefix
     # itself or the prefix followed by a space (word boundary); a bare `*`
