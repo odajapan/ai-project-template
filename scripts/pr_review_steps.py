@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The deterministic steps of ``/pr-review``, as subcommands.
 
-``.claude/commands/pr-review.md`` is a prose spec. Its steps 1, 2, 3, 5 and
-9a are rule lists — which ``gh`` fields to read, which flags combine, when the
-local tree is fit for a fix loop, which Done-when commands may run, when the
-run record may be written — that the model applied by hand on every run.
-This script runs those steps instead: the command reads one JSON object per
-step, and the rules live where a test can hold them. Steps 4 and 6-8 (lanes,
-review, triage, fixes) stay with the model.
+Steps 1, 2, 3, 5 and 9a of ``.claude/commands/pr-review.md`` are rules —
+which ``gh`` fields to read, which flags combine, when the local tree is fit
+for a fix loop, which Done-when commands may run, when the run record may be
+written — that the model used to apply by hand from the prose on every run.
+This script is now where those rules live, with ``tests/scripts/`` holding
+them: the command file names the subcommand, reads its one JSON object, and
+says what to do with it. Steps 4 and 6-8 (lanes, review, triage, fixes)
+stay with the model.
 
 Each subcommand prints one JSON object on stdout. Exit 0 means "continue";
 exit 1 means the command must stop, and the object carries ``error``::
