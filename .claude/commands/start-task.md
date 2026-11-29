@@ -58,7 +58,7 @@ Steps:
 
    Done when:
      - <an allowlisted command and its expected result, one per line:
-       `make check` → exit 0; `pytest tests/x/test_y.py::test_z -q` → 1 passed>
+       `make check` → exit 0; `pytest tests/x/test_y.py -k z -q` → 1 passed>
      - <a statement that cannot be a command, ending in `(manual)`:
        "the four hand-offs line up (manual)">
 

@@ -198,29 +198,51 @@ def test_pr_template_sections_match_agents_md() -> None:
 # review could only read them, not run them. /start-task now types each line
 # as an allowlisted command with its expected result or a `(manual)`
 # statement, and /pr-review step 5 runs exactly that allowlist. The allowlist
-# and the two tags are spelled out in both command files and in the PR
-# template's comment; these checks keep the three copies in step.
+# sentence is spelled out in both command files; this is the one copy it must
+# match, word for word, so that widening it in one place fails here.
 
-DONE_WHEN_COMMANDS = (
-    "`make check`",
-    "`make test`",
-    "`make lint`",
-    "`make typecheck`",
-    "`pytest`",
+DONE_WHEN_ALLOWLIST = (
+    "exactly `make check`, `make test`, `make lint` or `make typecheck`, or "
+    "`pytest` whose arguments are only `-q`, `-k <word>` and paths of the form "
+    "`tests/…/test_*.py` or a directory under `tests/`"
 )
 DONE_WHEN_TAGS = ("(manual)", "(assumed)")
+# The passage of each command file that defines the Done-when forms.
+DONE_WHEN_PASSAGES = {
+    "start-task.md": (
+        "`Done when` is the task's definition of done",
+        "Do not start editing files",
+    ),
+    "pr-review.md": ("**Done-when check.**", "Running a check is not a fix"),
+}
 
 
-def test_done_when_allowlist_named_in_start_task_and_pr_review() -> None:
-    for name in ("start-task.md", "pr-review.md"):
-        text = (COMMANDS_DIR / name).read_text()
-        missing = [
-            item for item in (*DONE_WHEN_COMMANDS, *DONE_WHEN_TAGS) if item not in text
-        ]
-        assert not missing, (
-            f".claude/commands/{name} no longer names the Done-when allowlist "
-            f"items or tags {missing} — /start-task and /pr-review step 5 drifted"
-        )
+def _passage(name: str) -> str:
+    text = (COMMANDS_DIR / name).read_text()
+    begin, stop = DONE_WHEN_PASSAGES[name]
+    assert begin in text, (
+        f".claude/commands/{name} lost its Done-when passage ({begin!r})"
+    )
+    passage = text.split(begin, 1)[1]
+    assert stop in passage, (
+        f".claude/commands/{name}: {stop!r} no longer follows {begin!r}"
+    )
+    # The files wrap prose at 72 columns; compare on single-spaced text.
+    return " ".join(passage.split(stop, 1)[0].split())
+
+
+@pytest.mark.parametrize("name", sorted(DONE_WHEN_PASSAGES))
+def test_done_when_allowlist_sentence_matches(name: str) -> None:
+    passage = _passage(name)
+    assert DONE_WHEN_ALLOWLIST in passage, (
+        f".claude/commands/{name}: the Done-when allowlist no longer reads "
+        f"{DONE_WHEN_ALLOWLIST!r} — /start-task and /pr-review step 5 must "
+        "name the same commands, and widening either is a security change"
+    )
+    missing = [tag for tag in DONE_WHEN_TAGS if tag not in passage]
+    assert not missing, (
+        f".claude/commands/{name}: Done-when passage lost tags {missing}"
+    )
 
 
 def test_done_when_tags_named_in_pr_template() -> None:
