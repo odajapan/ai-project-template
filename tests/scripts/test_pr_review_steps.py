@@ -193,6 +193,29 @@ def test_parse_review_args_ultra_forwards_flags_and_implies_no_fix() -> None:
     }
 
 
+def test_parse_review_args_autonomous_forces_review_only() -> None:
+    result = steps.parse_review_args(["--fix"], autonomous=True)
+    assert result["mode"] == "no-fix"
+    assert result["notes"] == [
+        "autonomous run: review-only mode (--no-fix)",
+        "autonomous run: --fix ignored",
+    ]
+    assert steps.parse_review_args([], autonomous=True)["mode"] == "no-fix"
+
+
+def test_parse_review_args_autonomous_fix_no_fix_is_not_a_contradiction() -> None:
+    result = steps.parse_review_args(["--fix", "--no-fix"], autonomous=True)
+    assert result["mode"] == "no-fix"
+    with pytest.raises(steps.Stop, match="contradict"):
+        steps.parse_review_args(["--fix", "--no-fix"])
+
+
+def test_parse_review_args_autonomous_rejects_post_even_with_ultra() -> None:
+    with pytest.raises(steps.Stop, match="autonomous run: --post is rejected"):
+        steps.parse_review_args(["ultra", "--post"], autonomous=True)
+    assert steps.parse_review_args(["ultra", "--post"])["forward"] == ["--post"]
+
+
 # --- step 1: resolve and the PR guard ----------------------------------------
 
 
@@ -620,6 +643,17 @@ def test_main_parse_args_takes_the_words_after_the_separator(
     code, result = _main(["parse-args", "--comment"], capsys)
     assert code == 1
     assert result["error"].startswith("--comment is rejected")
+
+
+def test_main_parse_args_autonomous_switch(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, result = _main(["parse-args", "--autonomous", "--", "--fix"], capsys)
+    assert code == 0
+    assert result["mode"] == "no-fix"
+    assert "autonomous run: --fix ignored" in result["notes"]
+    code, result = _main(["parse-args", "--", "--autonomous"], capsys)
+    assert code == 1, "after the separator it is just an unknown flag"
 
 
 def test_main_resolve_no_body_drops_the_body(

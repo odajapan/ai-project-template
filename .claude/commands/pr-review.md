@@ -79,7 +79,10 @@ user to decide.
    still `OPEN` and neither value has changed (a moved head means someone
    else pushed); exit 1 is a failed guard.
 2. **Parse `$ARGUMENTS`.** Run
-   `python scripts/pr_review_steps.py parse-args -- $ARGUMENTS`. Its JSON
+   `python scripts/pr_review_steps.py parse-args -- $ARGUMENTS` — in an
+   autonomous run `parse-args --autonomous -- $ARGUMENTS`, which applies
+   the Modes override first (`--fix` ignored, `mode` `no-fix`, `--post`
+   rejected). Its JSON
    (`level`, `mode`, `max_findings`, `forward`, `notes`) is the parse —
    say each note in one line — and exit 1 is the rejection, reported in
    the script's words. The rules it applies, after splitting any

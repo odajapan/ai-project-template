@@ -147,8 +147,14 @@ def _same_sha(full: str, other: str) -> bool:
 # --- step 2: the command's own arguments -------------------------------------
 
 
-def parse_review_args(words: Sequence[str]) -> dict[str, Any]:
-    """Apply step 2 to ``$ARGUMENTS``; raises ``Stop`` with the rejection."""
+def parse_review_args(
+    words: Sequence[str], *, autonomous: bool = False
+) -> dict[str, Any]:
+    """Apply step 2 to ``$ARGUMENTS``; raises ``Stop`` with the rejection.
+
+    *autonomous* applies the Modes override first: ``--fix`` is ignored, the
+    mode is ``no-fix``, and ``--post`` / ``--no-post`` are rejected.
+    """
 
     tokens: list[str] = []
     for word in words:
@@ -198,6 +204,18 @@ def parse_review_args(words: Sequence[str]) -> dict[str, Any]:
         else:
             other_words.append(token)
         index += 1
+
+    if autonomous:
+        notes.append("autonomous run: review-only mode (--no-fix)")
+        if fix_flag:
+            notes.append("autonomous run: --fix ignored")
+            fix_flag = False
+        no_fix = True
+        if post_flags:
+            raise Stop(
+                f"autonomous run: {' '.join(post_flags)} is rejected — no "
+                "outward-facing posts without a human"
+            )
 
     extra = other_words + levels[1:]
     if extra:
@@ -609,8 +627,12 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     try:
         if argv[:1] == ["parse-args"]:
-            words = argv[2:] if argv[1:2] == ["--"] else argv[1:]
-            result = parse_review_args(words)
+            rest = argv[1:]
+            autonomous = rest[:1] == ["--autonomous"]
+            if autonomous:
+                rest = rest[1:]
+            words = rest[1:] if rest[:1] == ["--"] else rest
+            result = parse_review_args(words, autonomous=autonomous)
         else:
             result = _dispatch(argv)
     except Stop as exc:
