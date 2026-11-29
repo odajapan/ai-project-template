@@ -329,6 +329,8 @@ user to decide.
    - **Pushed**: the new head SHA, or "nothing pushed" with the reason.
      PR CI reruns on the push; `/pr-review` does not wait for it, and
      nobody has to — `/land` waits for CI before merging.
+   - **Record**: the marker line from 9b as written, or "not written"
+     with the reason.
    - **Left local** (whenever anything is): the unpushed commits
      (`git log --oneline origin/<headRefName>..HEAD`) and the uncommitted
      files (`git status --short`), with the choices — keep and commit
@@ -340,6 +342,31 @@ user to decide.
    findings arrive later — never "no findings". Otherwise, if there were
    no findings at all, say so and list in 2–3 lines what the reviewer
    checked.
+
+   **9b. Record the run** (every mode but `ultra`, autonomous runs
+   included — the line goes into this session's own PR, not to a third
+   party). Append one HTML comment to the PR body, so
+   `scripts/pr_review_stats.py` can aggregate runs across PRs; it does
+   not render, so the body reads the same. Its keys, in this order and
+   this spelling (`tests/scripts/test_pr_review_stats.py` holds the
+   script to them):
+   ```
+   <!-- pr-review: date=<YYYY-MM-DD> level=<low|medium|high> mode=<fix|no-fix> rounds=<n> findings=<n> fixed=<n> asked=<n> no_action=<n> head=<sha> -->
+   ```
+   `rounds` is the number of reviews run; `findings` the sum over all
+   rounds, Skipped items included; `fixed` / `asked` / `no_action` the
+   bucket totals over all rounds (in `--no-fix` mode `fixed` is 0 and
+   the Fixable-not-applied items are in `findings` only); `head` the
+   SHA 8.8 pushed, or step 1's `headRefOid` when nothing was pushed.
+   Re-run step 1's `gh pr view`: write only if `state` is `OPEN`,
+   `isCrossRepository` is false, and `headRefOid` equals the `head` you
+   are recording — otherwise someone else pushed, and the record would
+   describe a PR that no longer exists. To write, save that `body` plus
+   a blank line and the marker line to a scratchpad file and run
+   `gh pr edit <number> --body-file <file>` — append, never replace, so
+   earlier runs' lines on the same PR stay. When the write is skipped
+   or `gh pr edit` fails, print the line under **Record** with the
+   reason; the human can paste it.
 10. **Candidate constraints (learning edge).** Its input is every real
    finding this run did **not** fix: Needs your decision, Fixable not
    applied, and Skipped. Never Fixed or No action. Skip this step

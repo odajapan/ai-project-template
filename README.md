@@ -214,6 +214,7 @@ reference skills, is in `.claude/CLAUDE.md`):
 ├── scripts/               ← Standalone CLI scripts (not part of the installable package)
 │   ├── jira_task.py       ← Optional Jira <-> GitHub workflow: issue = branch = PR
 │   ├── daily_report.py    ← Lists Jira tickets resolved on a given day
+│   ├── pr_review_stats.py ← Aggregates the /pr-review run records left in PR bodies
 │   ├── new_clone.sh       ← Backs the /new-clone skill
 │   ├── precommit_tool.sh  ← Runs ruff / mypy from this checkout's .venv for pre-commit
 │   └── rename_project.sh
@@ -376,6 +377,12 @@ graph vocabulary"):
   test, a path-scoped rule, an agent's lens, or an `AGENTS.md` line. The
   human picks which to write (`/new-rule <name>`, or the named test);
   the next `/start-task` begins under that constraint.
+- **Records** — every `/pr-review` run but `ultra` appends one HTML
+  comment to the PR body (`<!-- pr-review: … -->`: date, level, mode,
+  rounds, and the findings / Fix / Ask / No-action counts with the head
+  SHA). It does not render; `scripts/pr_review_stats.py` reads the
+  comments back through `gh pr list` and prints the per-run table and
+  totals, so how many rounds a PR takes is measured, not remembered.
 - **Modes** — `/pr-review --no-fix` (or `/finish-task --no-fix`) runs
   the lane pass, the Done-when check, one review, and the triage without
   editing anything. `/pr-review ultra` hands the PR number to the cloud
