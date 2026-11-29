@@ -13,11 +13,12 @@
 **Task lifecycle, interactive and autonomous alike:** start a task with
 `/start-task` (syncs `main`, cuts the branch, declares scope and `Done
 when`) and open the PR with `/finish-task` (runs `make check`, pushes,
-fills the PR body from the scope declaration, and starts `/pr-review`
-while CI runs). Reproducing those steps by hand with `git checkout -b` and
-`gh pr create` skips the review loop and the `Done when` hand-off — fall
-back to the raw commands only when the slash command cannot run, and say
-so in the PR.
+fills the PR body from the scope declaration, and — in an interactive
+session only — starts `/pr-review` while CI runs; autonomous runs stop at
+the PR). Reproducing those steps by hand with `git checkout -b` and
+`gh pr create` skips the `Done when` hand-off and, interactively, the
+review loop — fall back to the raw commands only when the slash command
+cannot run, and say so in the PR.
 
 **Autonomous runs** (`--dangerously-skip-permissions` or unattended sessions):
 the guardrails in `AGENTS.md` are backed by `.claude/settings.json` deny rules —
