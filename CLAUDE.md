@@ -69,7 +69,7 @@ at natural milestones** — but only when ALL of these hold:
   back in.
 
 When suggesting, attach a one-line handoff for the next session (open
-questions, the premise of the next task). That line is a copy for the
+questions, the premise of the next task). That line is a summary for the
 human to read, not the record: write memory first, then suggest. Never
 suggest `/clear` mid-task, with uncommitted changes, or while anything is
 still running — the context needed to continue would be lost.

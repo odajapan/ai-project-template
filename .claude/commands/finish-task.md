@@ -73,7 +73,7 @@ Steps:
    re-runs, deploys) is done, write the handoff to memory (merged PR
    and SHA, remaining plan, open manual steps, learning-edge
    candidates), then proactively suggest `/clear` with a one-line
-   handoff — a copy for the human, who resumes with "next" — per the
+   handoff — a summary for the human, who resumes with "next" — per the
    "Session hygiene" section in CLAUDE.md. Never suggest it mid-task
    or while anything is still running.
 
