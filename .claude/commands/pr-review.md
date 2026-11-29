@@ -141,8 +141,8 @@ user to decide.
    autonomous run wrote without the human:
    - A statement tagged `(manual)` or `(manual, assumed)` ("the four hand-offs line up
      (manual)"): read the code and cite the `file:line` that decides it.
-   - A statement with no tag: check it the same way, and label it
-     `untyped` in the report — it should have been a command or
+   - A statement with no tag, or tagged only `(assumed)`: check it the
+     same way, and label it `untyped` in the report — it should have been a command or
      `(manual)` (`/start-task` step 5). Never a finding, never fixed.
    - A command: run it only if it is exactly `make check`, `make test`,
      `make lint` or `make typecheck`, or `pytest` whose arguments are

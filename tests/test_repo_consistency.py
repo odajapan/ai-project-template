@@ -198,15 +198,20 @@ def test_pr_template_sections_match_agents_md() -> None:
 # review could only read them, not run them. /start-task now types each line
 # as an allowlisted command with its expected result or a `(manual)`
 # statement, and /pr-review step 5 runs exactly that allowlist. The allowlist
-# sentence is spelled out in both command files; this is the one copy it must
-# match, word for word, so that widening it in one place fails here.
+# clause is spelled out in both command files; this is the one copy each must
+# equal, from "exactly" to the clause's end, so that widening it in one place
+# — inside the clause or appended to it — fails here.
 
 DONE_WHEN_ALLOWLIST = (
-    "exactly `make check`, `make test`, `make lint` or `make typecheck`, or "
+    "`make check`, `make test`, `make lint` or `make typecheck`, or "
     "`pytest` whose arguments are only `-q`, `-k <word>` and paths of the form "
     "`tests/…/test_*.py` or a directory under `tests/`"
 )
+DONE_WHEN_MAKE_TARGETS = {"check", "test", "lint", "typecheck"}
 DONE_WHEN_TAGS = ("(manual)", "(assumed)")
+# The clause runs from "exactly" to the sentence that follows it in each file;
+# anchoring the end is what makes an appended "or `scripts/`" fail.
+_ALLOWLIST_CLAUSE = re.compile(r"exactly (.+?)(?= — no `\.\.`|\. Name a test)")
 # The passage of each command file that defines the Done-when forms.
 DONE_WHEN_PASSAGES = {
     "start-task.md": (
@@ -234,10 +239,20 @@ def _passage(name: str) -> str:
 @pytest.mark.parametrize("name", sorted(DONE_WHEN_PASSAGES))
 def test_done_when_allowlist_sentence_matches(name: str) -> None:
     passage = _passage(name)
-    assert DONE_WHEN_ALLOWLIST in passage, (
-        f".claude/commands/{name}: the Done-when allowlist no longer reads "
-        f"{DONE_WHEN_ALLOWLIST!r} — /start-task and /pr-review step 5 must "
-        "name the same commands, and widening either is a security change"
+    clause = _ALLOWLIST_CLAUSE.search(passage)
+    assert clause, f".claude/commands/{name}: no 'exactly …' allowlist clause found"
+    assert clause.group(1) == DONE_WHEN_ALLOWLIST, (
+        f".claude/commands/{name}: the Done-when allowlist reads "
+        f"{clause.group(1)!r}, not {DONE_WHEN_ALLOWLIST!r} — /start-task and "
+        "/pr-review step 5 must name the same commands, and widening either "
+        "is a security change"
+    )
+    # A second permitted command anywhere else in the passage widens the
+    # allowlist just as surely as an edit to the clause.
+    targets = set(re.findall(r"`make (\w+)`", passage))
+    assert targets <= DONE_WHEN_MAKE_TARGETS, (
+        f".claude/commands/{name}: Done-when passage names make targets "
+        f"{sorted(targets - DONE_WHEN_MAKE_TARGETS)} outside the allowlist"
     )
     missing = [tag for tag in DONE_WHEN_TAGS if tag not in passage]
     assert not missing, (
