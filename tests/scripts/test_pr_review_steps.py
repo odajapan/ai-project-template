@@ -382,6 +382,9 @@ def test_classify_done_when_reports_a_missing_section() -> None:
         (["pytest", "tests/scripts", "-k", "marker"], True),
         (["pytest", "tests/"], True),
         (["pytest", "tests/scripts/helper.py"], False),
+        (["pytest", "tests/test_x.txt"], False),
+        (["pytest", "tests/README.md"], False),
+        (["pytest", "tests/fixtures/data.json"], False),
         (["pytest", "tests/../src/x.py"], False),
         (["pytest", "src/test_x.py"], False),
         (["pytest", "-k", "a or b"], False),
@@ -689,9 +692,51 @@ def test_main_record_rejects_negative_counts(
     assert "negative" in result["error"]
 
 
-def test_main_record_refuses_ultra() -> None:
-    with pytest.raises(SystemExit):
-        steps.main(["record", "--pr-file", "x", "--level", "ultra", "--mode", "fix"])
+def test_main_record_refuses_ultra(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pr_file = tmp_path / "pr.json"
+    pr_file.write_text(json.dumps(_pr()))
+    argv = [
+        "record", "--pr-file", str(pr_file), "--level", "ultra", "--mode", "fix",
+        "--rounds", "1", "--findings", "0", "--fixed", "0", "--asked", "0",
+        "--no-action", "0", "--head", HEAD[:7],
+    ]  # fmt: skip
+    with pytest.raises(SystemExit) as exc:
+        steps.main(argv)
+    assert exc.value.code == 2
+    assert "--level: invalid choice: 'ultra'" in capsys.readouterr().err
+
+
+def test_record_keeps_the_marker_when_the_view_fails() -> None:
+    def failing_view(number: int) -> dict[str, Any]:
+        raise steps.Stop("gh pr view failed: HTTP 502")
+
+    with mock.patch.object(steps, "run") as edit:
+        result = steps.record(96, _fields(), view=failing_view)
+    assert result["written"] is False
+    assert result["marker"] == steps.marker(_fields())
+    assert "HTTP 502" in result["reason"]
+    edit.assert_not_called()
+
+
+def test_record_keeps_the_marker_when_a_retry_view_fails() -> None:
+    views: list[Callable[[], dict[str, Any]]] = [
+        lambda: _pr(headRefOid=OTHER),
+        lambda: (_ for _ in ()).throw(steps.Stop("gh pr view failed: timeout")),
+    ]
+    with mock.patch.object(steps, "run") as edit:
+        result = steps.record(
+            96,
+            _fields(),
+            pushed_from=OTHER[:7],
+            view=lambda n: views.pop(0)(),
+            sleep=lambda s: None,
+        )
+    assert result["written"] is False
+    assert result["marker"] == steps.marker(_fields())
+    assert "timeout" in result["reason"]
+    edit.assert_not_called()
 
 
 def test_main_unreadable_pr_file_is_a_stop(

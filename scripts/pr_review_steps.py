@@ -360,8 +360,10 @@ def is_allowlisted(argv: Sequence[str]) -> bool:
         elif arg != "-q":
             if not _PYTEST_PATH.match(arg) or ".." in arg.split("/"):
                 return False
+            # A dotted last component is a file: only test_*.py may run
+            # (pytest collects test*.txt as doctests).
             last = arg.rstrip("/").rsplit("/", 1)[-1]
-            if last.endswith(".py") and not _TEST_FILE.match(last):
+            if "." in last and not _TEST_FILE.match(last):
                 return False
         index += 1
     return True
@@ -449,7 +451,10 @@ def record(
     """Step 9a: append the marker to the PR body if the PR is still the one reviewed."""
 
     line = marker(fields)
-    pr = view(number)
+    try:
+        pr = view(number)
+    except Stop as exc:
+        return {"written": False, "marker": line, "reason": str(exc)}
     # Right after a push the API can return the previous head for a few seconds.
     retries = 0
     while (
@@ -458,7 +463,10 @@ def record(
         and retries < RECORD_RETRIES
     ):
         sleep(RECORD_RETRY_SECONDS)
-        pr = view(number)
+        try:
+            pr = view(number)
+        except Stop as exc:
+            return {"written": False, "marker": line, "reason": str(exc)}
         retries += 1
 
     head = str(pr.get("headRefOid", ""))
