@@ -390,17 +390,19 @@ graph vocabulary"):
   each; the model reads the result instead of applying the rules.
 - **Modes** — `/pr-review --no-fix` (or `/finish-task --no-fix`) runs
   the lane pass, the Done-when check, one review, and the triage without
-  editing, committing, or pushing a file; its only write is the run
-  record above. `/pr-review ultra` hands the PR number to the cloud
+  editing, committing, or pushing a file; its writes are the run record
+  above and, in an autonomous run, the report comment. `/pr-review
+  ultra` hands the PR number to the cloud
   `/code-review` and reports later, so it implies `--no-fix`.
 - **Milestones** — `/start-task` and `/land` run the template-drift
   check and print one line when the upstream template has moved
   (`/template-sync` is its own task). After the merge, `/land` cleans up
   the branch and worktrees and suggests `/clear` with a handoff line.
 - **Autonomous runs** (`--dangerously-skip-permissions`) follow the solid
-  path only as far as `/finish-task` and stop at the PR URL. If
-  `/pr-review` is invoked anyway, it runs as `--no-fix`. The fix loop
-  and `/land` are interactive.
+  path through `/finish-task` and `/pr-review`, fix loop included, and
+  stop at the review's report; when the report has something a human
+  must act on, `/pr-review` posts it to the PR as a comment. Only
+  `/land` is interactive.
 
 ---
 
@@ -459,10 +461,11 @@ session being able to do anything genuinely dangerous. The guardrails:
    - Do the work; `implement → make check` until it exits 0.
    - `/finish-task` — run `make check`, commit in logical units, push
      `claude/<task>`, open the PR with `Done when` filled in, report
-     the URL, **stop**. Only an interactive session goes on to
-     `/pr-review`; an autonomous run that invokes it gets `--no-fix`.
+     the URL, and start `/pr-review` — the same default fix loop as an
+     interactive session; the run **stops** at the review's report,
+     which also goes to the PR as a comment when a human must act on it.
 5. **A human decides the merge.** The autonomous run never runs
-   `gh pr merge`; it ends at the PR URL. Merging happens later, in an
+   `gh pr merge`; it ends at the review's report. Merging happens later, in an
    interactive session, when the human says the PR is ready — usually
    `/land <pr>`, which merges, syncs `main`, and cleans up. Branch
    protection on `main` is what enforces this, not a local rule.

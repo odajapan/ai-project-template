@@ -13,19 +13,21 @@
 **Task lifecycle, interactive and autonomous alike:** start a task with
 `/start-task` (syncs `main`, cuts the branch, declares scope and `Done
 when`) and open the PR with `/finish-task` (runs `make check`, pushes,
-fills the PR body from the scope declaration, and — in an interactive
-session only — starts `/pr-review` while CI runs; autonomous runs stop at
-the PR). Reproducing those steps by hand with `git checkout -b` and
-`gh pr create` skips the `Done when` hand-off and, interactively, the
-review loop — fall back to the raw commands only when the slash command
-cannot run, and say so in the PR.
+fills the PR body from the scope declaration, and starts `/pr-review`
+while CI runs — in autonomous runs too, which then stop at the review's
+report). Reproducing those steps by hand with `git checkout -b` and
+`gh pr create` skips the `Done when` hand-off and the review loop — fall
+back to the raw commands only when the slash command cannot run, and say
+so in the PR.
 
 **Autonomous runs** (`--dangerously-skip-permissions` or unattended sessions):
 the guardrails in `AGENTS.md` are backed by `.claude/settings.json` deny rules —
 force-push, push to `main`/`master`, `git reset --hard`, destructive `rm -rf`,
 and reads *or writes* of real `.env` files and `secrets/`. **Merging is not
 blocked by a deny rule** — the authoritative gate is GitHub branch protection
-(`docs/branch-protection.md`). Autonomous runs must open the PR and stop.
+(`docs/branch-protection.md`). Autonomous runs open the PR, run
+`/pr-review` (fix loop included; the report is posted to the PR when a
+human must act on it), and stop — they never merge.
 
 **Permission rules are tripwires, not a security boundary.** They match the
 command text as a prefix: `Bash(rm -rf:*)` does not see `/bin/rm -rf` or

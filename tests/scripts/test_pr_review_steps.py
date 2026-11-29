@@ -117,6 +117,7 @@ def test_parse_review_args_defaults_to_low_fix_loop() -> None:
         "max_findings": None,
         "forward": [],
         "notes": [],
+        "autonomous": False,
     }
 
 
@@ -190,24 +191,28 @@ def test_parse_review_args_ultra_forwards_flags_and_implies_no_fix() -> None:
         "max_findings": None,
         "forward": ["--post", "--verbose", "--max-findings", "all"],
         "notes": [],
+        "autonomous": False,
     }
 
 
-def test_parse_review_args_autonomous_forces_review_only() -> None:
-    result = steps.parse_review_args(["--fix"], autonomous=True)
-    assert result["mode"] == "no-fix"
-    assert result["notes"] == [
-        "autonomous run: review-only mode (--no-fix)",
-        "autonomous run: --fix ignored",
-    ]
-    assert steps.parse_review_args([], autonomous=True)["mode"] == "no-fix"
+def test_parse_review_args_autonomous_keeps_the_fix_loop() -> None:
+    # Decided 2026-11-29: an unattended run reviews and fixes like an
+    # interactive one; only the merge stays with a human.
+    result = steps.parse_review_args([], autonomous=True)
+    assert result["mode"] == "fix"
+    assert result["autonomous"] is True
+    assert result["notes"] == []
+    assert steps.parse_review_args([])["autonomous"] is False
+    no_fix = steps.parse_review_args(["--no-fix"], autonomous=True)
+    assert no_fix["mode"] == "no-fix"
 
 
-def test_parse_review_args_autonomous_fix_no_fix_is_not_a_contradiction() -> None:
-    result = steps.parse_review_args(["--fix", "--no-fix"], autonomous=True)
-    assert result["mode"] == "no-fix"
+def test_parse_review_args_autonomous_applies_the_same_flag_rules() -> None:
     with pytest.raises(steps.Stop, match="contradict"):
-        steps.parse_review_args(["--fix", "--no-fix"])
+        steps.parse_review_args(["--fix", "--no-fix"], autonomous=True)
+    result = steps.parse_review_args(["--fix"], autonomous=True)
+    assert result["mode"] == "fix"
+    assert result["notes"] == ["--fix is a no-op: fixing is the default"]
 
 
 def test_parse_review_args_autonomous_rejects_post_even_with_ultra() -> None:
@@ -652,8 +657,12 @@ def test_main_parse_args_autonomous_switch(
 ) -> None:
     code, result = _main(["parse-args", "--autonomous", "--", "--fix"], capsys)
     assert code == 0
-    assert result["mode"] == "no-fix"
-    assert "autonomous run: --fix ignored" in result["notes"]
+    assert result["mode"] == "fix"
+    assert result["autonomous"] is True
+    argv = ["parse-args", "--autonomous", "--", "ultra", "--post"]
+    code, result = _main(argv, capsys)
+    assert code == 1
+    assert result["error"].startswith("autonomous run: --post is rejected")
     code, result = _main(["parse-args", "--", "--autonomous"], capsys)
     assert code == 1, "after the separator it is just an unknown flag"
 

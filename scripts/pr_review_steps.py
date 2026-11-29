@@ -153,8 +153,12 @@ def parse_review_args(
 ) -> dict[str, Any]:
     """Apply step 2 to ``$ARGUMENTS``; raises ``Stop`` with the rejection.
 
-    *autonomous* applies the Modes override first: ``--fix`` is ignored, the
-    mode is ``no-fix``, and ``--post`` is rejected (``--no-post`` passes).
+    *autonomous* rejects ``--post`` — the cloud review's findings would be
+    posted from the user's account, and an unattended run posts only its
+    own report (``--no-post`` passes) — and sets ``autonomous`` in the
+    result so step 9b posts that report to the PR. The mode is not
+    changed: an autonomous run uses the same fix loop as an interactive
+    one.
     """
 
     tokens: list[str] = []
@@ -206,17 +210,11 @@ def parse_review_args(
             other_words.append(token)
         index += 1
 
-    if autonomous:
-        notes.append("autonomous run: review-only mode (--no-fix)")
-        if fix_flag:
-            notes.append("autonomous run: --fix ignored")
-            fix_flag = False
-        no_fix = True
-        if "--post" in post_flags:
-            raise Stop(
-                "autonomous run: --post is rejected — no outward-facing posts "
-                "without a human"
-            )
+    if autonomous and "--post" in post_flags:
+        raise Stop(
+            "autonomous run: --post is rejected — it posts the cloud review's "
+            "findings from your account; the run posts only its own report"
+        )
 
     extra = other_words + levels[1:]
     if extra:
@@ -258,6 +256,7 @@ def parse_review_args(
         "max_findings": cap,
         "forward": forward,
         "notes": notes,
+        "autonomous": autonomous,
     }
 
 
