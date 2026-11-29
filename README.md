@@ -170,7 +170,7 @@ Slash commands available inside Claude Code:
 ├── .claude/
 │   ├── CLAUDE.md          ← Template baseline instructions for Claude Code
 │   ├── settings.json      ← Claude Code permissions and hooks
-│   ├── settings.local.json.example  ← Personal model pick + sandbox block to copy
+│   ├── settings.local.json.example  ← Personal overrides + sandbox block to copy
 │   ├── hooks/             ← PostToolUse: ruff-format the edited file only
 │   ├── agents/            ← Role-based subagents (haiku / sonnet / opus)
 │   ├── commands/          ← Project-specific slash commands

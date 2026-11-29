@@ -1,7 +1,6 @@
 {
   "$comment": "Personal overrides for Claude Code. Copy to settings.local.json (gitignored). The Claude Code harness authenticates via `claude login` — do not put ANTHROPIC_API_KEY here, that silently switches the harness to API billing. The application reads ANTHROPIC_API_KEY from .env (see env.example).",
-  "$comment_model": "`model` is a personal choice, so it lives here rather than in the committed settings.json (a project-level `model` re-applies on every launch and overrides each user's /model pick). `opusplan` = Opus while planning, Sonnet while executing. Delete the key to keep the account default.",
-  "model": "opusplan",
+  "$comment_model": "`model` is a personal choice: pick it with /model, which saves it as your user-level default. Set `\"model\": \"...\"` here only to pin one model for this checkout — a `model` in this file re-applies on every launch and overrides /model, which is also why the committed settings.json does not set one. `opusplan` = Opus while planning, Sonnet while executing.",
   "$comment_permissions": "`Bash(curl *)` / `Bash(wget *)` are NOT denied by default — `python:*` isn't either, so a Bash-permission deny gave a false sense of coverage. Add \"Bash(curl:*)\" to permissions.allow below to stop the prompt for curl.",
   "permissions": {
     "allow": [
