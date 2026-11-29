@@ -233,10 +233,18 @@ def _tree_paths(tree: str) -> list[str]:
 
 
 def _gitignored(path: str) -> bool:
-    result = subprocess.run(
-        ["git", "check-ignore", "-q", path], cwd=REPO_ROOT, capture_output=True
-    )
-    return result.returncode == 0
+    # A directory-only pattern (`.claude/worktrees/`) matches a path that does
+    # not exist only when the query carries the trailing slash; CI checks out
+    # a tree without the runtime directories a local clone has grown.
+    for candidate in (path, path + "/"):
+        result = subprocess.run(
+            ["git", "check-ignore", "-q", candidate],
+            cwd=REPO_ROOT,
+            capture_output=True,
+        )
+        if result.returncode == 0:
+            return True
+    return False
 
 
 def test_readme_tree_paths_exist() -> None:
