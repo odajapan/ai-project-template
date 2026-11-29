@@ -305,7 +305,7 @@ flowchart TD
             PRV["review round N<br/>code-reviewer agent reads the whole PR diff<br/>(round 1 also: lane pass, Done-when check)"]
             TRI{"triage each finding<br/>Fix is the default"}
             FIX["Fix: edit, make check,<br/>commit 'round N'"]
-            NOACT["No action<br/>(reason quoted)"]
+            NOACT["No action<br/>(reason quoted; a 'not a problem' reason<br/>goes to the verifier agent, at most 3 per round)"]
         end
         PUSH["push the fix commits once<br/>(CI reruns)"]
         ASK["Needs your decision<br/>irreversible lane, public interface,<br/>contradicts Done when, or a repeat finding"]
@@ -325,6 +325,7 @@ flowchart TD
     TRI -- Fix --> FIX
     TRI -- Ask --> ASK
     TRI -- "No action" --> NOACT
+    NOACT -- "verifier: CONFIRMED or PLAUSIBLE<br/>→ triaged again" --> TRI
     FIX -- "re-review: round N+1" --> PRV
     FIX -- "round 2 changed only Markdown:<br/>re-review skipped" --> PUSH
     TRI -- "Fix bucket empty,<br/>or this was review 10" --> PUSH
@@ -360,6 +361,9 @@ graph vocabulary"):
   the PR already changes, or it contradicts the PR's design or its
   `Done when`. *No action* is a finding the command can refute, pure
   style, or work beyond the PR's `Done when`; the reason is reported.
+  A refutation is the command's own reading of the code, so up to three
+  per round go to the `verifier` agent, and a `CONFIRMED` or
+  `PLAUSIBLE` verdict sends the finding back through triage.
 - **Gates** — `make check` locally, CI plus GitHub branch protection for
   the merge. `/finish-task` starts `/pr-review` without waiting for CI,
   because the review's gate is the local `make check`. The fix commits

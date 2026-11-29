@@ -64,7 +64,8 @@ that implements it:
 - **gate** — a verdict that decides what runs next. `make check` locally,
   CI + branch protection + `/land` for the merge.
 - **worker** — one unit of work, one lens, its own context: the agents in
-  the table above (`/pr-review`'s reviewer is `code-reviewer`) and the
+  the table above (`/pr-review`'s reviewer is `code-reviewer`; its check
+  on No action findings is `verifier`, one finding per call) and the
   fresh reviewer behind `/code-review`.
 - **splitter** — cuts the work. The human's `Done when` in `/start-task`
   (what counts as done); `/pr-review`'s lane pass (how far a change can
