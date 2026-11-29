@@ -397,7 +397,8 @@ graph vocabulary"):
 - **Milestones** — `/start-task` and `/land` run the template-drift
   check and print one line when the upstream template has moved
   (`/template-sync` is its own task). After the merge, `/land` cleans up
-  the branch and worktrees and suggests `/clear` with a handoff line.
+  the branch and worktrees, writes the handoff to memory, and suggests
+  `/clear` with a handoff line; the next session resumes on "next".
 - **Autonomous runs** (`--dangerously-skip-permissions`) follow the solid
   path through `/finish-task` and `/pr-review`, fix loop included, and
   stop at the review's report; when the report has something a human

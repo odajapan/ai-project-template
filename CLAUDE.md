@@ -60,8 +60,16 @@ at natural milestones** — but only when ALL of these hold:
   cleaned up.
 - Knowledge worth keeping has been persisted: memory (progress, lessons),
   CLAUDE.md (spec changes), and the PR body (design decisions, measurements).
+- **The handoff itself is in memory**: the remaining plan and its order,
+  manual steps still open (a setting the human must edit, a secret to
+  set), candidate constraints from the learning edge, and the PR number
+  with its merge SHA. `/clear` erases the conversation, not memory, so
+  the next session can start from the single word "next" (or the
+  user's equivalent) and pick up from there — nothing has to be pasted
+  back in.
 
 When suggesting, attach a one-line handoff for the next session (open
-questions, the premise of the next task). Never suggest `/clear` mid-task,
-with uncommitted changes, or while anything is still running — the context
-needed to continue would be lost.
+questions, the premise of the next task). That line is a summary for the
+human to read, not the record: write memory first, then suggest. Never
+suggest `/clear` mid-task, with uncommitted changes, or while anything is
+still running — the context needed to continue would be lost.
