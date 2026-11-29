@@ -40,7 +40,7 @@ import tempfile
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 # Same directory as this file: sys.path[0] when run as a script, and the tests
 # put scripts/ on sys.path the same way.
@@ -184,7 +184,7 @@ def parse_review_args(words: Sequence[str]) -> dict[str, Any]:
         elif token == "--max-findings":
             value = tokens[index + 1] if index + 1 < len(tokens) else None
             valid = value in ("all", "default") or (
-                value is not None and value.isdigit() and int(value) > 0
+                value is not None and value.isdecimal() and int(value) > 0
             )
             if not valid:
                 got = f", not {value!r}" if value is not None else " (none given)"
@@ -231,7 +231,7 @@ def parse_review_args(words: Sequence[str]) -> dict[str, Any]:
     if max_findings is not None:
         if ultra:
             forward += ["--max-findings", max_findings]
-        elif max_findings.isdigit():
+        elif max_findings.isdecimal():
             cap = int(max_findings)
     return {
         "level": level,
@@ -502,8 +502,15 @@ def _load_pr(path: str) -> dict[str, Any]:
     return pr
 
 
+class _Parser(argparse.ArgumentParser):
+    """Usage errors become a Stop, so every exit-1 output is the same JSON shape."""
+
+    def error(self, message: str) -> NoReturn:
+        raise Stop(f"{self.prog}: {message}")
+
+
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         description="Run the deterministic steps of /pr-review; one JSON object each."
     )
     sub = parser.add_subparsers(dest="command", required=True)

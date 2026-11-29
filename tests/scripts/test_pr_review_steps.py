@@ -139,7 +139,12 @@ def test_parse_review_args_all_and_default_mean_no_cap(value: str) -> None:
 
 @pytest.mark.parametrize(
     "words",
-    [["--max-findings"], ["--max-findings", "0"], ["--max-findings", "--no-fix"]],
+    [
+        ["--max-findings"],
+        ["--max-findings", "0"],
+        ["--max-findings", "--no-fix"],
+        ["--max-findings", "\u00b2"],
+    ],
 )
 def test_parse_review_args_rejects_bad_max_findings(words: list[str]) -> None:
     with pytest.raises(steps.Stop, match="--max-findings needs"):
@@ -702,10 +707,17 @@ def test_main_record_refuses_ultra(
         "--rounds", "1", "--findings", "0", "--fixed", "0", "--asked", "0",
         "--no-action", "0", "--head", HEAD[:7],
     ]  # fmt: skip
-    with pytest.raises(SystemExit) as exc:
-        steps.main(argv)
-    assert exc.value.code == 2
-    assert "--level: invalid choice: 'ultra'" in capsys.readouterr().err
+    code, result = _main(argv, capsys)
+    assert code == 1
+    assert "--level: invalid choice: 'ultra'" in result["error"]
+
+
+def test_main_usage_error_is_exit_1_with_json(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    code, result = _main(["check-tree", "--mode", "fix"], capsys)
+    assert code == 1
+    assert "--pr-file" in result["error"]
 
 
 def test_record_keeps_the_marker_when_the_view_fails() -> None:
