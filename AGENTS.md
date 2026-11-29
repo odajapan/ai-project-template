@@ -164,8 +164,8 @@ These apply to every agent, unconditionally:
   may run `gh pr merge`. The authoritative gate is **GitHub branch
   protection** (required CI + review — see `docs/branch-protection.md`),
   not the local permission rules. **Autonomous runs
-  (`--dangerously-skip-permissions`) must never merge** — open the PR and
-  stop.
+  (`--dangerously-skip-permissions`) must never merge** — open the PR,
+  let the harness's review command run, and stop.
 - **Base every PR on `main`.** Do not stack a PR on a sibling feature
   branch — when that base branch is deleted on merge, GitHub auto-closes
   the child PR instead of retargeting it.
