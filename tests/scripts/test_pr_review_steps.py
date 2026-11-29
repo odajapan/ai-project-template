@@ -214,6 +214,8 @@ def test_parse_review_args_autonomous_rejects_post_even_with_ultra() -> None:
     with pytest.raises(steps.Stop, match="autonomous run: --post is rejected"):
         steps.parse_review_args(["ultra", "--post"], autonomous=True)
     assert steps.parse_review_args(["ultra", "--post"])["forward"] == ["--post"]
+    no_post = steps.parse_review_args(["ultra", "--no-post"], autonomous=True)
+    assert no_post["forward"] == ["--no-post"]
 
 
 # --- step 1: resolve and the PR guard ----------------------------------------

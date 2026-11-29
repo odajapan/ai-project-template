@@ -153,7 +153,7 @@ def parse_review_args(
     """Apply step 2 to ``$ARGUMENTS``; raises ``Stop`` with the rejection.
 
     *autonomous* applies the Modes override first: ``--fix`` is ignored, the
-    mode is ``no-fix``, and ``--post`` / ``--no-post`` are rejected.
+    mode is ``no-fix``, and ``--post`` is rejected (``--no-post`` passes).
     """
 
     tokens: list[str] = []
@@ -211,10 +211,10 @@ def parse_review_args(
             notes.append("autonomous run: --fix ignored")
             fix_flag = False
         no_fix = True
-        if post_flags:
+        if "--post" in post_flags:
             raise Stop(
-                f"autonomous run: {' '.join(post_flags)} is rejected — no "
-                "outward-facing posts without a human"
+                "autonomous run: --post is rejected — no outward-facing posts "
+                "without a human"
             )
 
     extra = other_words + levels[1:]
