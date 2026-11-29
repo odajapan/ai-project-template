@@ -253,3 +253,17 @@ def test_pr_review_command_marker_template_matches_fields() -> None:
     )
     assert "scripts/pr_review_stats.py" in text
     assert "Record" in text.split("**Left local**", 1)[0]
+
+
+def test_pr_review_record_step_precedes_report() -> None:
+    # Learning edge from /pr-review on PR #96: the report's **Record** line
+    # was defined before the step that produces it, so the report could not
+    # be filled in as ordered. The record step must come first in the file.
+    text = _COMMAND_FILE.read_text()
+    record_step = text.index("**9a. Record the run**")
+    report_step = text.index("**9b. Report**")
+    record_line = text.index("- **Record**:")
+    assert record_step < report_step < record_line, (
+        ".claude/commands/pr-review.md: the record step (9a) must precede the "
+        "report (9b) and its **Record** line"
+    )
