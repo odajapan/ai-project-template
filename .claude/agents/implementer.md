@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Use for feature implementation, refactoring, bug fixes, and writing or updating tests once the plan is agreed. Can edit files and run local checks via `make`. Does not push, open PRs, or merge.
+description: Use for feature implementation, refactoring, bug fixes, and writing or updating tests once the plan is agreed. Can edit files and run local checks via `make`. Does not commit, push, open PRs, or merge.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: sonnet
 ---
