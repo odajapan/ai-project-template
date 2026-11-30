@@ -15,6 +15,7 @@ suggested_sequence:
   - cut claude/<task> branch
   - re-read CLAUDE.md autonomous rules
   - emit scope declaration and wait for confirmation (autonomous runs proceed)
+  - hand over to /implement
 ---
 
 # /start-task — begin an autonomous task
@@ -99,3 +100,8 @@ Do not start editing files until the user confirms the scope — except in
 an autonomous run, which cannot wait: emit the declaration with its
 `(assumed)` lines and proceed; the human reviews those criteria in the PR
 body instead.
+
+Once the scope stands, `/implement` drives the work from it: the
+`implementer` agent works, the Done-when command lines and `make check`
+run by script, and the failing output goes back to the agent until every
+command line is green. Then `/finish-task` opens the PR.

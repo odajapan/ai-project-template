@@ -683,7 +683,8 @@ def test_template_init_requires_sandbox_step() -> None:
 # Learning edge from PR #99 (2026-11-29): /pr-review's autonomous report step
 # told Claude to run `gh pr comment`, which no allow rule covered, so an
 # unattended run would stall on a prompt nobody answers. The command files on
-# the unattended path (`/start-task` → `/finish-task` → `/pr-review`) are
+# the unattended path (`/start-task` → `/implement` → `/finish-task` →
+# `/pr-review`) are
 # scanned for every `gh` / `git` command they instruct; each must match an
 # allow rule in .claude/settings.json and no deny rule. _NOT_PROMPT_FREE lists,
 # with the reason, the mentions that are exempt: a command the file names but
@@ -691,7 +692,12 @@ def test_template_init_requires_sandbox_step() -> None:
 # is the decision, so it is written down here. A dead entry fails too, so the
 # list stays honest.
 
-UNATTENDED_COMMANDS = ("start-task.md", "finish-task.md", "pr-review.md")
+UNATTENDED_COMMANDS = (
+    "start-task.md",
+    "implement.md",
+    "finish-task.md",
+    "pr-review.md",
+)
 _NOT_PROMPT_FREE = {
     ("pr-review.md", "git revert"): "names the undo a Fix must allow; never run",
     ("pr-review.md", "git restore"): (

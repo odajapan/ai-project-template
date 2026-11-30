@@ -22,7 +22,8 @@ suggested_sequence:
 
 # /finish-task — wrap up an autonomous task
 
-Run only after `/start-task` and the actual work are complete.
+Run only after `/start-task` and the actual work — `/implement`'s loop,
+or work done by hand — are complete.
 
 Steps:
 

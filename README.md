@@ -143,8 +143,9 @@ python examples/structured_extraction.py  # JSON → Pydantic
 Slash commands available inside Claude Code (the full list, with the
 reference skills, is in `.claude/CLAUDE.md`):
 
-- `/start-task <name>` → `/finish-task` → `/pr-review` → `/land` — the
-  task lifecycle, from branch to merge; see "Task workflow at a glance"
+- `/start-task <name>` → `/implement` → `/finish-task` → `/pr-review` →
+  `/land` — the task lifecycle, from branch to merge; see "Task workflow
+  at a glance"
 - `/template-sync` — review and port what the upstream template changed
 - `/llm-test` — verify the Claude API works end-to-end
 - `/add-tool <name>` — scaffold a new `ToolDefinition`
@@ -294,8 +295,8 @@ on the next task.
 flowchart TD
     subgraph task["One task — one claude/task branch"]
         ST["/start-task name<br/>sync main, template-drift notice,<br/>cut branch, declare scope + Done when"]
-        WORK["implement"]
-        CHECK{"make check"}
+        WORK["/implement<br/>implementer agent, one round"]
+        CHECK{"Done-when commands<br/>+ make check"}
         FT["/finish-task<br/>make check, commit, push, gh pr create<br/>(Done when goes into the PR body)"]
     end
 
@@ -341,7 +342,9 @@ flowchart TD
 How to read it (the terms are defined in `.claude/CLAUDE.md`, "Loop and
 graph vocabulary"):
 
-- **Loops** — `implement → make check` repeats until the exit code is 0.
+- **Loops** — `/implement` repeats implementer → Done-when commands +
+  `make check` until every command line exits 0 (five rounds by default;
+  a repeated failure or a scope overrun stops it earlier).
   `/pr-review` repeats review → triage → fix → `make check` → commit →
   re-review. Every round is a full review of the PR as it now stands,
   by the `code-reviewer` agent, not a review of the fixes alone. The cap
@@ -465,7 +468,8 @@ session being able to do anything genuinely dangerous. The guardrails:
      here for the human to confirm; an autonomous run cannot wait, so
      it derives the `Done when` lines itself, marks each `(assumed)`,
      and proceeds — the human reviews those criteria in the PR body.
-   - Do the work; `implement → make check` until it exits 0.
+   - `/implement` — the `implementer` agent works from the Done-when
+     lines; the commands and `make check` run by script until green.
    - `/finish-task` — run `make check`, commit in logical units, push
      `claude/<task>`, open the PR with `Done when` filled in, report
      the URL, and start `/pr-review` — the same default fix loop as an
