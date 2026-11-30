@@ -225,6 +225,32 @@ user to decide.
      is cheap; do not block on it.
    When unsure between Fix and No action, Fix. When unsure whether an Ask
    condition holds, it does not: Ask needs a reason you can quote.
+
+   **Verify the No action bucket** before step 8, in every mode and at
+   every level (`ultra` has no triage). A "not a problem" reason is this
+   command's own reading of the code, written by the same model that
+   is now defending it; the other two No action kinds — style the
+   project does not enforce, work beyond Done when — are scope calls no
+   code can settle, so they are not verified. Take the "not a problem"
+   items, at most 3 per round, most severe first, and run the
+   `verifier` agent on each — one finding per agent, in parallel — with
+   the finding verbatim as the claim to verify, this command's
+   refutation as the counter-evidence to test, the diff file's path,
+   the absolute path from `git rev-parse --show-toplevel` as in
+   step 6, and the instruction to read and cite only — do not run
+   tests or scripts: the agent's own rules allow a `pytest` run, and a
+   test can write into the tree, which no mode of this command may do
+   here. The verifier argues the refuting side of the claim it is
+   given, so its verdict is about the finding, never about the
+   refutation: `REFUTED` means the finding is wrong and keeps No action,
+   labelled `verifier: REFUTED`; `CONFIRMED` or `PLAUSIBLE` means the
+   finding survived the refutation, so triage it again as if it had
+   never been refuted — Fix, or Ask when an Ask condition holds — and
+   label it `verifier: <verdict>`. Items over the cap stay No action, labelled
+   `not verified (cap)`; style and beyond-Done-when items are labelled
+   with their kind. Called this way the verifier reads code only, so a
+   verdict edits and pushes nothing and adds no write to `--no-fix`
+   beyond the two the Modes section names.
 8. **Fix and re-review** (fix loop only).
    1. If a Fix item repeats a finding already fixed in an earlier round
       (the same problem in the same function or section — match on the
@@ -339,7 +365,9 @@ user to decide.
      its result, or `file:line` — the `untyped` label where step 5 gave
      it, and the head SHA from step 5.
    - **Lanes** (only when step 4 ran): the table from step 4, unchanged.
-   - **Fixed**: one line per finding.
+   - **Fixed**: one line per finding; one the verifier moved out of No
+     action keeps its `verifier: <verdict>` label, here and under Needs
+     your decision or Fixable, not applied.
    - **Fixable, not applied**: Fix-bucket items in review-only mode or
      after the round limit, one line each with the intended fix.
    - **Skipped**: one line each, `skipped (R<round>-<n> @<sha>)` — nothing
@@ -353,7 +381,9 @@ user to decide.
         Options: <the reasonable fixes, with trade-offs>
         Recommendation: <yours, with one reason>
      ```
-   - **No action**: one line each with the reason.
+   - **No action**: one line each with the reason and the step 7 label
+     (`verifier: REFUTED`, `not verified (cap)`, `style`, or
+     `beyond Done when`).
    - **Why it stopped**: no findings left / only decisions left / round
      limit / Markdown-only round 2 (re-review skipped — read the diff
      before `/land`) / repeated finding / `make check` failure / scope
@@ -415,6 +445,7 @@ user to decide.
 - To review a specific module or path rather than the PR, call
   `/code-review <level> <path>` directly.
 - Every round is a full opus review of the PR, so the default loop can
-  cost up to ten reviews. Use `--no-fix` when you only want
-  the findings.
+  cost up to ten reviews, plus up to three opus `verifier` calls per
+  round when it set findings aside as not a problem. Use `--no-fix`
+  when you only want the findings.
 - Never merge — merging stays with `/land` and a human.

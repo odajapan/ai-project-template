@@ -567,3 +567,57 @@ def test_push_allow_rule_does_not_outrun_the_push_deny_rules() -> None:
         assert not any(_bash_rule_matches(r, command) for r in deny), (
             f"a deny rule also matches {command!r}"
         )
+
+
+# Learning edge from the /pr-review harness plan (item 5, 2026-11-30): a
+# No action verdict is the command's own reading of the code, so step 7 hands
+# up to three such refutations per round to the verifier agent. The step and
+# the agent must share one verdict vocabulary, and the cap must stay visible
+# — every call is an opus run — so both are pinned here against the agent's
+# rubric.
+
+VERIFIER_VERDICTS = ("CONFIRMED", "PLAUSIBLE", "REFUTED")
+# The passage runs from its bold lead-in to the start of step 8.
+_NO_ACTION_VERIFY = re.compile(
+    r"\*\*Verify the No action bucket\*\*(.+?)\n8\. \*\*", re.S
+)
+
+
+def test_pr_review_no_action_bucket_is_verified() -> None:
+    text = (COMMANDS_DIR / "pr-review.md").read_text()
+    match = _NO_ACTION_VERIFY.search(text)
+    assert match, (
+        ".claude/commands/pr-review.md step 7 lost its 'Verify the No action "
+        "bucket' passage, or step 8 no longer follows it"
+    )
+    passage = " ".join(match.group(1).split())
+    assert "`verifier` agent" in passage, (
+        "the No action verification must name the `verifier` agent"
+    )
+    assert "at most 3 per round" in passage, (
+        "the per-round verifier cap must stay explicit (and small: opus calls)"
+    )
+    assert "not verified (cap)" in passage, (
+        "items over the cap must be labelled, not silently left as No action"
+    )
+    missing = [v for v in VERIFIER_VERDICTS if f"`{v}`" not in passage]
+    assert not missing, f"step 7 does not say what to do on verdict {missing}"
+    # The verifier's verdict is about the claim it is handed. Hand it the
+    # refutation and every verdict reads backwards (review of PR #101, R1).
+    assert "the finding verbatim as the claim to verify" in passage, (
+        "step 7 must hand the verifier the finding as the claim; a REFUTED "
+        "verdict then means the finding is wrong, which is what keeps No action"
+    )
+    assert "refutation as the claim" not in passage
+    # The agent's own rules allow a pytest run, and a test can write into the
+    # tree; the --no-fix promise holds only if the prompt forbids execution.
+    assert "do not run tests or scripts" in passage, (
+        "step 7 must tell the verifier to read and cite only, or a verifier "
+        "test run can leave files in the tree in --no-fix mode"
+    )
+    rubric = (REPO_ROOT / ".claude" / "agents" / "verifier.md").read_text()
+    missing = [v for v in VERIFIER_VERDICTS if f"**{v}**" not in rubric]
+    assert not missing, (
+        f".claude/agents/verifier.md no longer defines the verdict {missing} "
+        "that /pr-review step 7 branches on"
+    )
