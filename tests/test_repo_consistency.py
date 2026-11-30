@@ -685,14 +685,18 @@ def test_template_init_requires_sandbox_step() -> None:
 # unattended run would stall on a prompt nobody answers. The command files on
 # the unattended path (`/start-task` → `/finish-task` → `/pr-review`) are
 # scanned for every `gh` / `git` command they instruct; each must match an
-# allow rule in .claude/settings.json and no deny rule. A mention the file
-# does not ask Claude to run is listed in _NOT_RUN with the reason; a dead
-# entry fails too, so the list stays honest.
+# allow rule in .claude/settings.json and no deny rule. _NOT_PROMPT_FREE lists,
+# with the reason, the mentions that are exempt: a command the file names but
+# never runs, or one it does run whose prompt is kept on purpose — the stall
+# is the decision, so it is written down here. A dead entry fails too, so the
+# list stays honest.
 
 UNATTENDED_COMMANDS = ("start-task.md", "finish-task.md", "pr-review.md")
-_NOT_RUN = {
+_NOT_PROMPT_FREE = {
     ("pr-review.md", "git revert"): "names the undo a Fix must allow; never run",
-    ("pr-review.md", "git restore"): "discards edits — the prompt is wanted",
+    ("pr-review.md", "git restore"): (
+        "8.4 runs it to drop stray rewrites; a discard keeps its prompt on purpose"
+    ),
     ("finish-task.md", "gh pr merge"): "step 7 forbids it; merging is /land",
 }
 _INLINE_COMMAND = re.compile(r"`((?:gh|git) [^`]*)`")
@@ -718,19 +722,32 @@ def _normalize_command(raw: str) -> list[str]:
 
 
 def _instructed_commands(text: str) -> set[str]:
+    # Prose is matched per paragraph, not per line: a reflowed code span
+    # (`gh pr checks <number>` / `--watch` in finish-task.md) wraps onto the
+    # next line, and a line-by-line scan would silently skip it.
     commands: set[str] = set()
     in_fence = False
+    paragraph: list[str] = []
+
+    def flush() -> None:
+        for raw in _INLINE_COMMAND.findall(" ".join(paragraph)):
+            commands.update(_normalize_command(raw))
+        paragraph.clear()
+
     for line in text.splitlines():
         if _FENCE.match(line):
+            flush()
             in_fence = not in_fence
             continue
         if in_fence:
             match = _FENCED_COMMAND.match(line)
-            raws = [match.group(1)] if match else []
+            if match:
+                commands.update(_normalize_command(match.group(1)))
+        elif line.strip():
+            paragraph.append(line.strip())
         else:
-            raws = _INLINE_COMMAND.findall(line)
-        for raw in raws:
-            commands.update(_normalize_command(raw))
+            flush()
+    flush()
     return commands
 
 
@@ -744,7 +761,7 @@ def test_unattended_commands_are_allowlisted() -> None:
         commands = _instructed_commands((COMMANDS_DIR / name).read_text())
         assert commands, f"{name} instructs no gh/git command — parser broke?"
         for command in sorted(commands):
-            if (name, command) in _NOT_RUN:
+            if (name, command) in _NOT_PROMPT_FREE:
                 exempted.add((name, command))
             elif any(_bash_rule_matches(r, command) for r in deny):
                 problems.append(f"{name}: {command!r} hits a deny rule")
@@ -754,10 +771,11 @@ def test_unattended_commands_are_allowlisted() -> None:
         "an unattended run would stall on a permission prompt for:\n  "
         + "\n  ".join(problems)
         + "\nadd a `Bash(<tool> <subcommand>:*)` rule to .claude/settings.json, "
-        "or list the mention in _NOT_RUN with why the file does not run it"
+        "or list the mention in _NOT_PROMPT_FREE with why the file does not run "
+        "it, or why the prompt is wanted"
     )
-    dead = set(_NOT_RUN) - exempted
-    assert not dead, f"_NOT_RUN entries no longer in the command files: {dead}"
+    dead = set(_NOT_PROMPT_FREE) - exempted
+    assert not dead, f"_NOT_PROMPT_FREE entries no longer in the command files: {dead}"
 
 
 def test_allowlisted_command_parser_normalizes() -> None:
@@ -769,6 +787,9 @@ def test_allowlisted_command_parser_normalizes() -> None:
         "git fetch origin --prune\n"
         "python scripts/x.py --flag\n"
         "```\n"
+        "7. Start `gh pr checks <number>\n"
+        "   --watch` in the background — the span wraps onto the next line.\n"
+        "\n"
         "Plain git in prose and `make check` are not commands here.\n"
     )
     assert _instructed_commands(text) == {
@@ -777,6 +798,7 @@ def test_allowlisted_command_parser_normalizes() -> None:
         "gh pr diff x",
         "git push origin claude/x",
         "git fetch origin --prune",
+        "gh pr checks x --watch",
     }
     # Probe: a command the files do not use today must reach the allow check
     # and find no rule, otherwise the tripwire above cannot fire.
