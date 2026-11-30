@@ -621,3 +621,60 @@ def test_pr_review_no_action_bucket_is_verified() -> None:
         f".claude/agents/verifier.md no longer defines the verdict {missing} "
         "that /pr-review step 7 branches on"
     )
+
+
+# docs/TEMPLATE_INIT.md Phase 0 is where a downstream project turns the
+# sandbox on; CLAUDE.md, README.md and the exit criteria all point at that
+# step by number. Pin the step and the two things it claims about
+# settings.local.json.example, so a renumbering or a changed example block
+# fails here instead of leaving a stale pointer.
+TEMPLATE_INIT = REPO_ROOT / "docs" / "TEMPLATE_INIT.md"
+SETTINGS_LOCAL_EXAMPLE = REPO_ROOT / ".claude" / "settings.local.json.example"
+_SANDBOX_STEP = re.compile(r"(?m)^(\d+)\. Enable the sandbox\b")
+
+
+def _phase0_step(text: str, number: str) -> str:
+    phase0 = text.split("## Phase 0")[1].split("## Phase 1")[0]
+    steps = re.split(r"(?m)^(?=\d+\. )", phase0)
+    (step,) = [s for s in steps if s.startswith(f"{number}. ")]
+    return " ".join(step.split())
+
+
+def test_template_init_requires_sandbox_step() -> None:
+    text = TEMPLATE_INIT.read_text()
+    phase0 = text.split("## Phase 0")[1].split("## Phase 1")[0]
+    match = _SANDBOX_STEP.search(phase0)
+    assert match, "docs/TEMPLATE_INIT.md Phase 0 lost its 'Enable the sandbox' step"
+    number = match.group(1)
+    step = _phase0_step(text, number)
+    for needle in (
+        "`.claude/settings.local.json.example`",
+        "`.claude/settings.local.json`",
+        "`network.allowedDomains`",
+        "`sandbox.enabled` to `true`",
+        "`sandbox.network.strictAllowlist: true`",
+        "`sandbox.allowUnsandboxedCommands: false`",
+        "`~/.claude/settings.json`",
+    ):
+        assert needle in step, f"the sandbox step no longer names {needle}"
+    # Whole-number match: "step 1" must not be satisfied by "step 10".
+    pointer = re.compile(rf"Phase 0 step {number}(?!\d)")
+    exit_criteria = text.split("## Exit criteria")[1]
+    assert pointer.search(exit_criteria), (
+        "the exit criteria do not list the sandbox step"
+    )
+    for rel in ("CLAUDE.md", "README.md"):
+        assert pointer.search((REPO_ROOT / rel).read_text()), (
+            f"{rel} points at a different TEMPLATE_INIT step than the sandbox "
+            f"step (Phase 0 step {number}) — renumbered?"
+        )
+    example = json.loads(SETTINGS_LOCAL_EXAMPLE.read_text())
+    sandbox = example["sandbox"]
+    assert sandbox["enabled"] is False, (
+        "the example ships with the sandbox off (the domain list is per project)"
+    )
+    assert sandbox["allowUnsandboxedCommands"] is False
+    assert sandbox["network"]["allowedDomains"], "the example needs a seed allowlist"
+    # The step says strictAllowlist is honored only in user/managed settings;
+    # shipping it in the project example would suggest otherwise.
+    assert "strictAllowlist" not in sandbox.get("network", {})

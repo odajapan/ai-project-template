@@ -14,7 +14,7 @@ common_files:
   - AGENTS.md
 suggested_sequence:
   - confirm clean tree and cut claude/init-from-template
-  - Phase 0 rename + install + green make check + /template-sync --init
+  - Phase 0 rename + install + green make check + /template-sync --init + sandbox copy
   - ask the Phase 1 questions as a batch, wait for answers
   - delete only what the answers authorize
   - Phase 2 re-anchor docs and env.example
@@ -66,7 +66,13 @@ Steps:
 2. `git checkout -b claude/init-from-template` (or ask for a different
    branch name if this isn't the first task on this clone).
 3. Run Phase 0 from `docs/TEMPLATE_INIT.md` (rename script, `pyproject.toml`
-   metadata, `make requirements`, `make check`, `make hooks`).
+   metadata, `make requirements`, `make check`, `make hooks`,
+   `/template-sync --init`, and the sandbox: copy
+   `.claude/settings.local.json.example` to `.claude/settings.local.json`,
+   ask the human which hosts belong in `network.allowedDomains`, set
+   `sandbox.enabled` to `true`). The two `~/.claude/settings.json` keys
+   that Phase 0 names are per machine and outside the repo — tell the
+   human to set them; never edit files under `~` yourself.
 4. Ask the Phase 1 questions as one batch via the question tool available
    in this session. Wait for all answers before deleting anything.
 5. Delete exactly what the answers authorize, plus any now-dangling
