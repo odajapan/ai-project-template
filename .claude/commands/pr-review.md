@@ -270,29 +270,37 @@ user to decide.
       is, and keep it out of everything that follows. This command
       discards nothing; the human chooses in step 9's Left local, and
       the unattended path never meets a discard prompt. Strays an
-      earlier round noted are expected here. Then measure the fixes so
-      far against the original head (step 1's `headRefOid`, not the
-      moving PR): stop if more than 3 files outside the PR's file list
-      are touched (new tests count, strays do not), or if
-      `git diff --shortstat <headRefOid>` minus the strays' lines plus
-      the lines of new untracked files other than strays exceeds 500
-      lines (insertions + deletions). On a stop, do it before running
-      `make check`: this round's edits stay uncommitted, and 8.8 still
-      pushes the earlier rounds' commits.
-   5. Run `make check`. It runs on the tree as it stands, strays
-      included — a failure a stray causes is reported as such, not
-      fixed by discarding the stray. If it fails and two diagnostic
-      attempts do not make it pass, stop the same way, and step 9
-      reports the failure output. Diagnostic edits follow the
-      Fix-bucket rules (step 7): if making it pass needs a change
-      outside them, stop instead.
+      earlier round noted are expected here. But a stray `make check`
+      can read — any modified tracked file, or an untracked file under
+      `src/`, `tests/` or `scripts/` — **stops the round** before 8.5:
+      a pass with it in the tree would vouch for a commit that does not
+      contain it (8.6 stages by path, so the stray never does), and
+      8.8's "every commit was green" would be false. A stray elsewhere
+      (a test's output written somewhere `make check` does not look)
+      is only noted. Then measure the fixes so far against the original
+      head (step 1's `headRefOid`, not the moving PR): stop if more
+      than 3 files outside the PR's file list are touched (new tests
+      count, strays do not), or if `git diff --shortstat <headRefOid>`
+      minus the strays' lines plus the lines of new untracked files
+      other than strays exceeds 500 lines (insertions + deletions). On
+      a stop, do it before running `make check`: this round's edits
+      stay uncommitted, and 8.8 still pushes the earlier rounds'
+      commits.
+   5. Run `make check`. 8.4 stopped on any stray it could read, so the
+      tree it checks is the tree 8.6 will commit, plus at most strays
+      it does not look at. If it fails and two diagnostic attempts do
+      not make it pass, stop the same way, and step 9 reports the
+      failure output. Diagnostic edits follow the Fix-bucket rules
+      (step 7): if making it pass needs a change outside them, stop
+      instead.
    6. Stage only the PR's files, their tests, and the tests this round
       created — each by path (`git add <path>`, never `git add -A`). The
       tree was clean at step 3, so anything else `git status
-      --porcelain` shows is a stray from 8.4 or something 8.5 left
+      --porcelain` shows is a stray 8.4 noted or something 8.5 left
       behind (a script or test that writes its output into the tree):
       it stays out of the commit and goes in the report under Left
-      local; note its path, so later rounds' 8.4 expect it. Commit one
+      local; note its path, so later rounds' 8.4 expect it — and stop
+      on it, if `make check` can read it. Commit one
       Conventional Commit per round, e.g.
       `fix: address review findings (round 1)`, listing the fixed
       findings in the body. If a pre-commit hook rewrites files
@@ -403,8 +411,9 @@ user to decide.
    - **Why it stopped**: no findings left / only decisions left / round
      limit / Markdown-only round 2 (re-review skipped — read the diff
      before `/land`) / repeated finding / `make check` failure / scope
-     limit / PR changed on GitHub / base fetch failed / review could
-     not read the diff / push rejected.
+     limit / stray `make check` would read / PR changed on GitHub /
+     base fetch failed / review could not read the diff / push
+     rejected.
    - **Pushed**: the new head SHA, or "nothing pushed" with the reason.
      PR CI reruns on the push; `/pr-review` does not wait for it, and
      nobody has to — `/land` waits for CI before merging.
