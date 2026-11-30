@@ -29,6 +29,7 @@
       "Bash(git worktree prune)",
       "Bash(git worktree remove:*)",
       "Bash(git ls-remote:*)",
+      "Bash(git grep:*)",
       "Bash(git remote get-url:*)",
       "Bash(git remote add template https://github.com/odajapan/ai-project-template.git)",
       "Bash(git remote set-url --push template:*)",

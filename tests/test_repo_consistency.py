@@ -695,9 +695,10 @@ def test_template_init_requires_sandbox_step() -> None:
 # run with someone at the keyboard, so a prompt there is a pause, not a stall.
 # They get the same scan under a weaker rule: a deny hit is still an error (the
 # command could not run in any mode), and a command with no allow rule is
-# recorded in _PROMPT_KEPT with why the prompt is wanted — or, as for
-# `git grep`, why nobody has added the rule yet — so the interactive flows'
-# prompts are a list, not a surprise.
+# recorded in _PROMPT_KEPT with why the prompt is wanted, so the interactive
+# flows' prompts are a list, not a surprise. An entry whose command later
+# gains an allow rule is stale and fails too (`git grep` was one, until
+# `Bash(git grep:*)` was added).
 
 UNATTENDED_COMMANDS = ("start-task.md", "finish-task.md", "pr-review.md")
 _NOT_PROMPT_FREE = {
@@ -718,10 +719,6 @@ _PROMPT_KEPT = {
     ),
     ("template-sync.md", "git apply --index"): (
         "step 7 writes a template diff into the index; the prompt names the file"
-    ),
-    ("init-from-template.md", "git grep -c your_project_name"): (
-        "read-only exit check; harmless to prompt once per first run — "
-        "`Bash(git grep:*)` would remove it"
     ),
 }
 _INLINE_COMMAND = re.compile(r"`((?:gh|git) [^`]*)`")
