@@ -50,7 +50,7 @@ writes are the agent's edits in the tree and the scratchpad file below.
    `<scratchpad>/done-when.md` — one `- ` item per line, nothing else
    under the heading — and run
    ```bash
-   python scripts/pr_review_steps.py done-when --body-file <scratchpad>/done-when.md --run
+   python3 scripts/pr_review_steps.py done-when --body-file <scratchpad>/done-when.md --run
    ```
    Its JSON types every line as `/pr-review`'s Done-when check does:
    `command` (run when it is on the allowlist `/start-task` names;

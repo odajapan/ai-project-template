@@ -13,14 +13,14 @@ stay with the model.
 Each subcommand prints one JSON object on stdout. Exit 0 means "continue";
 exit 1 means the command must stop, and the object carries ``error``::
 
-    python scripts/pr_review_steps.py resolve > pr.json
-    python scripts/pr_review_steps.py resolve --expect-base main \\
+    python3 scripts/pr_review_steps.py resolve > pr.json
+    python3 scripts/pr_review_steps.py resolve --expect-base main \\
         --expect-head <sha> --no-body                     # the PR guard
-    python scripts/pr_review_steps.py parse-args -- low --no-fix
-    python scripts/pr_review_steps.py check-tree --mode fix --pr-file pr.json
-    python scripts/pr_review_steps.py done-when --pr-file pr.json --run
-    python scripts/pr_review_steps.py done-when --body-file done-when.md --run
-    python scripts/pr_review_steps.py record --pr-file pr.json --level low \\
+    python3 scripts/pr_review_steps.py parse-args -- low --no-fix
+    python3 scripts/pr_review_steps.py check-tree --mode fix --pr-file pr.json
+    python3 scripts/pr_review_steps.py done-when --pr-file pr.json --run
+    python3 scripts/pr_review_steps.py done-when --body-file done-when.md --run
+    python3 scripts/pr_review_steps.py record --pr-file pr.json --level low \\
         --mode fix --rounds 2 --findings 3 --fixed 2 --asked 1 \\
         --no-action 0 --verified 1 --overturned 0 --head <sha> \\
         [--pushed-from <sha>]

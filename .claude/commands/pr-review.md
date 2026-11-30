@@ -66,7 +66,7 @@ user to decide.
 
 1. **Resolve the PR.**
    ```bash
-   python scripts/pr_review_steps.py resolve > <scratchpad>/pr.json
+   python3 scripts/pr_review_steps.py resolve > <scratchpad>/pr.json
    ```
    The JSON is the current branch's PR as `gh pr view` reports it
    (`number`, `state`, `baseRefName`, `headRefName`, `headRefOid`,
@@ -77,13 +77,13 @@ user to decide.
    base branch or review a stale diff: push and open a PR first, or run
    `/code-review <level> <path>` directly for a pre-PR review.
 
-   **PR guard** (used by 8.7 and 8.8): `python scripts/pr_review_steps.py
+   **PR guard** (used by 8.7 and 8.8): `python3 scripts/pr_review_steps.py
    resolve --no-body --expect-base <baseRefName> --expect-head
    <headRefOid>` with this step's values. Exit 1 is a failed guard: the
    PR is no longer `OPEN`, or a value moved — a moved head means someone
    else pushed.
 2. **Parse `$ARGUMENTS`.** Run
-   `python scripts/pr_review_steps.py parse-args -- $ARGUMENTS` — in an
+   `python3 scripts/pr_review_steps.py parse-args -- $ARGUMENTS` — in an
    autonomous run `parse-args --autonomous -- $ARGUMENTS`, which rejects
    `--post` (the cloud review's findings would go out from the user's
    account; an unattended run posts only its own report, 9b) and sets
@@ -100,7 +100,7 @@ user to decide.
    `max_findings` caps every agent round, and with `ultra` is forwarded
    to the skill as given.
 3. **Check the local tree.** Reviews read the PR as pushed to GitHub.
-   Run `python scripts/pr_review_steps.py check-tree --mode <fix|no-fix>
+   Run `python3 scripts/pr_review_steps.py check-tree --mode <fix|no-fix>
    --pr-file <pr.json>`. Say its `warnings` in one line each — in
    review-only mode a local HEAD that differs from `headRefOid` means
    the diff is the pushed version while the code the agent reads around
@@ -129,7 +129,7 @@ user to decide.
    nothing about what the reviewer looks at; they decide in step 7 what
    this command may fix on its own.
 5. **Done-when check.** Run
-   `python scripts/pr_review_steps.py done-when --pr-file <pr.json> --run`.
+   `python3 scripts/pr_review_steps.py done-when --pr-file <pr.json> --run`.
    It reads the `## Done when` section of the PR body: `status`
    `missing` or `placeholder` means say so in one line and skip this
    step. Otherwise each item comes back typed by the form `/start-task`
@@ -359,7 +359,7 @@ user to decide.
    never exceeds `verified` (both 0 when no round had a "not a
    problem" item); `head` the
    SHA 8.8 pushed, or step 1's `headRefOid` when nothing was pushed.
-   Write it with `python scripts/pr_review_steps.py record --pr-file
+   Write it with `python3 scripts/pr_review_steps.py record --pr-file
    <pr.json> --level <level> --mode <fix|no-fix> --rounds <n>
    --findings <n> --fixed <n> --asked <n> --no-action <n> --verified <n>
    --overturned <n> --head <sha>`,
