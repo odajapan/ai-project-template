@@ -340,9 +340,11 @@ user to decide.
    the Fixable-not-applied items are in `findings` only); `verified`
    the number of No action items step 7 handed to the verifier over
    all rounds and `overturned` how many of those came back `CONFIRMED`
-   or `PLAUSIBLE` — they were triaged again, so they sit under `fixed`
-   or `asked`, and `overturned` never exceeds `verified` (both 0 when
-   no round had a "not a problem" item); `head` the
+   or `PLAUSIBLE` — they were triaged again as Fix or Ask, so they
+   count under `fixed` or `asked`, or in `findings` only when
+   `--no-fix` or the round limit left them unapplied; `overturned`
+   never exceeds `verified` (both 0 when no round had a "not a
+   problem" item); `head` the
    SHA 8.8 pushed, or step 1's `headRefOid` when nothing was pushed.
    Write it with `python scripts/pr_review_steps.py record --pr-file
    <pr.json> --level <level> --mode <fix|no-fix> --rounds <n>
