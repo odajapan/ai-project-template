@@ -704,7 +704,7 @@ UNATTENDED_COMMANDS = ("start-task.md", "finish-task.md", "pr-review.md")
 _NOT_PROMPT_FREE = {
     ("pr-review.md", "git revert"): "names the undo a Fix must allow; never run",
     ("pr-review.md", "git restore"): (
-        "8.4 runs it to drop stray rewrites; a discard keeps its prompt on purpose"
+        "step 9 names it as the human's discard choice under Left local; never run"
     ),
     ("finish-task.md", "gh pr merge"): "step 7 forbids it; merging is /land",
 }

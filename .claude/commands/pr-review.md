@@ -264,30 +264,43 @@ user to decide.
       applied (round limit)" and go to 8.8.
    4. Apply the remaining Fix items. The PostToolUse hook formats only
       the file just edited, so `git status` should list nothing but your
-      fixes; if it does, `git restore` every modified file that is
-      neither in the PR (`gh pr diff <number> --name-only`) nor a test
-      of a PR file. Untracked strays that an earlier round's 8.6 already
-      set aside for Left local are expected here and are left out of
-      everything that follows. Then measure the fixes so far against the
-      original head (step 1's `headRefOid`, not the moving PR): stop if
-      more than 3 files outside the PR's file list are touched (new tests
+      fixes. Anything else it lists — a modified or untracked file that
+      is neither in the PR (`gh pr diff <number> --name-only`) nor a
+      test of a PR file — is a **stray**: note its path, leave it as it
+      is, and keep it out of everything that follows. This command
+      discards nothing; the human chooses in step 9's Left local, and
+      the unattended path never meets a discard prompt. Strays an
+      earlier round noted are expected here. But a stray `make check`
+      can read — any modified tracked file, or an untracked file under
+      `src/`, `tests/` or `scripts/` — **stops the round** before 8.5:
+      a pass with it in the tree would vouch for a commit that does not
+      contain it (8.6 stages by path, so the stray never does), and
+      8.8's "every commit was green" would be false. A stray elsewhere
+      (a test's output written somewhere `make check` does not look)
+      is only noted. Then measure the fixes so far against the original
+      head (step 1's `headRefOid`, not the moving PR): stop if more
+      than 3 files outside the PR's file list are touched (new tests
       count, strays do not), or if `git diff --shortstat <headRefOid>`
-      plus the lines of new untracked files other than strays exceeds
-      500 lines (insertions + deletions). On a
-      stop, do it before running `make check`: this round's edits stay
-      uncommitted, and 8.8 still pushes the earlier rounds' commits.
-   5. Run `make check`. If it fails and two diagnostic attempts do not
-      make it pass, stop the same way, and step 9 reports the failure
-      output. Diagnostic edits follow the Fix-bucket rules (step 7): if
-      making it pass needs a change outside them, stop instead.
+      minus the strays' lines plus the lines of new untracked files
+      other than strays exceeds 500 lines (insertions + deletions). On
+      a stop, do it before running `make check`: this round's edits
+      stay uncommitted, and 8.8 still pushes the earlier rounds'
+      commits.
+   5. Run `make check`. 8.4 stopped on any stray it could read, so the
+      tree it checks is the tree 8.6 will commit, plus at most strays
+      it does not look at. If it fails and two diagnostic attempts do
+      not make it pass, stop the same way, and step 9 reports the
+      failure output. Diagnostic edits follow the Fix-bucket rules
+      (step 7): if making it pass needs a change outside them, stop
+      instead.
    6. Stage only the PR's files, their tests, and the tests this round
       created — each by path (`git add <path>`, never `git add -A`). The
-      tree was clean at step 3 and 8.4 restored out-of-scope rewrites,
-      but `git restore` does not touch untracked files, and 8.5 can leave
-      some behind (a script or test that writes its output into the
-      tree). Anything else `git status --porcelain` still shows stays out
-      of the commit and goes in the report under Left local; note its
-      path, so later rounds' 8.4 can skip it. Commit one
+      tree was clean at step 3, so anything else `git status
+      --porcelain` shows is a stray 8.4 noted or something 8.5 left
+      behind (a script or test that writes its output into the tree):
+      it stays out of the commit and goes in the report under Left
+      local; note its path, so later rounds' 8.4 expect it — and stop
+      on it, if `make check` can read it. Commit one
       Conventional Commit per round, e.g.
       `fix: address review findings (round 1)`, listing the fixed
       findings in the body. If a pre-commit hook rewrites files
@@ -398,8 +411,9 @@ user to decide.
    - **Why it stopped**: no findings left / only decisions left / round
      limit / Markdown-only round 2 (re-review skipped — read the diff
      before `/land`) / repeated finding / `make check` failure / scope
-     limit / PR changed on GitHub / base fetch failed / review could
-     not read the diff / push rejected.
+     limit / stray `make check` would read / PR changed on GitHub /
+     base fetch failed / review could not read the diff / push
+     rejected.
    - **Pushed**: the new head SHA, or "nothing pushed" with the reason.
      PR CI reruns on the push; `/pr-review` does not wait for it, and
      nobody has to — `/land` waits for CI before merging.
@@ -407,11 +421,13 @@ user to decide.
      reason, and the marker line for the human to paste.
    - **Left local** (whenever anything is): the unpushed commits
      (`git log --oneline origin/<headRefName>..HEAD`) and the uncommitted
-     files (`git status --short`), with the choices — keep and commit
-     the edits, or discard them (`git restore` for tracked files; delete
-     new untracked ones) — and that the next fix-loop `/pr-review`
-     refuses to run until the tree is clean and pushed (`--no-fix` still
-     runs, reviewing the pushed head with a warning).
+     files (`git status --short`) — the strays 8.4 noted and a stop's
+     unfinished round — with the choices, which are the human's and
+     never this command's: keep and commit the edits, or discard them
+     (`git restore` for tracked files; delete new untracked ones) — and
+     that the next fix-loop `/pr-review` refuses to run until the tree
+     is clean and pushed (`--no-fix` still runs, reviewing the pushed
+     head with a warning).
    With `ultra`, report only that the cloud review was launched and its
    findings arrive later — never "no findings". Otherwise, if there were
    no findings at all, say so and list in 2–3 lines what the reviewer
