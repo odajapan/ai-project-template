@@ -894,3 +894,18 @@ def test_implementer_agent_forbids_staging_and_committing() -> None:
     assert "**no `git add`, no `git commit`**" in command, (
         "/implement step 3 must keep repeating the no-commit rule the agent file states"
     )
+
+
+# Stock macOS and many Linux images ship no bare `python`; the step scripts
+# are stdlib-only, so the commands must call them with `python3`.
+def test_command_docs_call_pr_review_steps_with_python3() -> None:
+    bare = re.compile(r"(?<!\w)python scripts/pr_review_steps")
+    offenders = [
+        str(p.relative_to(REPO_ROOT))
+        for p in (REPO_ROOT / ".claude").rglob("*.md")
+        if bare.search(p.read_text())
+    ]
+    assert not offenders, f"bare `python scripts/pr_review_steps` in {offenders}"
+    agents = " ".join((REPO_ROOT / "AGENTS.md").read_text().split())
+    assert "in an interactive session, the review loop" not in agents
+    assert "autonomous runs included" in agents
