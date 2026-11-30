@@ -691,6 +691,15 @@ def test_template_init_requires_sandbox_step() -> None:
 # never runs, or one it does run whose prompt is kept on purpose — the stall
 # is the decision, so it is written down here. A dead entry fails too, so the
 # list stays honest.
+#
+# The human-initiated files (`/land`, `/template-sync`, `/init-from-template`)
+# run with someone at the keyboard, so a prompt there is a pause, not a stall.
+# They get the same scan under a weaker rule: a deny hit is still an error (the
+# command could not run in any mode), and a command with no allow rule is
+# recorded in _PROMPT_KEPT with why the prompt is wanted, so the interactive
+# flows' prompts are a list, not a surprise. An entry whose command later
+# gains an allow rule is stale and fails too (`git grep` was one, until
+# `Bash(git grep:*)` was added).
 
 UNATTENDED_COMMANDS = (
     "start-task.md",
@@ -701,9 +710,22 @@ UNATTENDED_COMMANDS = (
 _NOT_PROMPT_FREE = {
     ("pr-review.md", "git revert"): "names the undo a Fix must allow; never run",
     ("pr-review.md", "git restore"): (
-        "8.4 runs it to drop stray rewrites; a discard keeps its prompt on purpose"
+        "step 9 names it as the human's discard choice under Left local; never run"
     ),
     ("finish-task.md", "gh pr merge"): "step 7 forbids it; merging is /land",
+}
+INTERACTIVE_COMMANDS = ("land.md", "template-sync.md", "init-from-template.md")
+_PROMPT_KEPT = {
+    ("land.md", "gh pr merge"): "the merge is the human's gate; no rule, by design",
+    ("land.md", "gh pr merge x --merge --delete-branch"): (
+        "step 3's merge; the prompt is the human's last look"
+    ),
+    ("template-sync.md", "git apply --check"): (
+        "step 7 dry-runs a template diff; the prompt names the file"
+    ),
+    ("template-sync.md", "git apply --index"): (
+        "step 7 writes a template diff into the index; the prompt names the file"
+    ),
 }
 _INLINE_COMMAND = re.compile(r"`((?:gh|git) [^`]*)`")
 _FENCED_COMMAND = re.compile(r"^\s*((?:gh|git) .*)$")
@@ -757,22 +779,34 @@ def _instructed_commands(text: str) -> set[str]:
     return commands
 
 
-def test_unattended_commands_are_allowlisted() -> None:
+def _unlisted_commands(
+    names: tuple[str, ...], exemptions: dict[tuple[str, str], str]
+) -> tuple[list[str], set[tuple[str, str]]]:
+    """Instructed commands of *names* that hit a deny rule or have no allow rule,
+    minus *exemptions*; also which exemptions were actually used."""
+
     settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text())
     allow = settings["permissions"]["allow"]
     deny = settings["permissions"]["deny"]
     exempted: set[tuple[str, str]] = set()
     problems = []
-    for name in UNATTENDED_COMMANDS:
+    for name in names:
         commands = _instructed_commands((COMMANDS_DIR / name).read_text())
         assert commands, f"{name} instructs no gh/git command — parser broke?"
         for command in sorted(commands):
-            if (name, command) in _NOT_PROMPT_FREE:
-                exempted.add((name, command))
-            elif any(_bash_rule_matches(r, command) for r in deny):
+            # A deny hit is checked before the exemptions: an exemption excuses
+            # a missing allow rule, never a command no mode can run.
+            if any(_bash_rule_matches(r, command) for r in deny):
                 problems.append(f"{name}: {command!r} hits a deny rule")
+            elif (name, command) in exemptions:
+                exempted.add((name, command))
             elif not any(_bash_rule_matches(r, command) for r in allow):
                 problems.append(f"{name}: {command!r} has no allow rule")
+    return problems, exempted
+
+
+def test_unattended_commands_are_allowlisted() -> None:
+    problems, exempted = _unlisted_commands(UNATTENDED_COMMANDS, _NOT_PROMPT_FREE)
     assert not problems, (
         "an unattended run would stall on a permission prompt for:\n  "
         + "\n  ".join(problems)
@@ -782,6 +816,35 @@ def test_unattended_commands_are_allowlisted() -> None:
     )
     dead = set(_NOT_PROMPT_FREE) - exempted
     assert not dead, f"_NOT_PROMPT_FREE entries no longer in the command files: {dead}"
+
+
+def test_interactive_commands_prompts_are_recorded() -> None:
+    problems, exempted = _unlisted_commands(INTERACTIVE_COMMANDS, _PROMPT_KEPT)
+    assert not problems, (
+        "an interactive command file instructs a gh/git command that is neither "
+        "allowed nor recorded:\n  "
+        + "\n  ".join(problems)
+        + "\na deny hit cannot run in any mode — change the command file; a "
+        "missing allow rule either gets a `Bash(<tool> <subcommand>:*)` rule in "
+        ".claude/settings.json or an entry in _PROMPT_KEPT with why the prompt "
+        "is wanted"
+    )
+    dead = set(_PROMPT_KEPT) - exempted
+    assert not dead, f"_PROMPT_KEPT entries no longer in the command files: {dead}"
+    # An entry is also stale once its command has gained an allow rule: the
+    # scan above still counts it as used (exemptions are checked before the
+    # allow rules), so rerun without exemptions and name the entries the
+    # prompt-list no longer needs.
+    unexempted, _ = _unlisted_commands(INTERACTIVE_COMMANDS, {})
+    still_prompting = {
+        (name, command)
+        for name, command in _PROMPT_KEPT
+        if f"{name}: {command!r} has no allow rule" in unexempted
+    }
+    stale = set(_PROMPT_KEPT) - still_prompting
+    assert not stale, (
+        f"_PROMPT_KEPT entries whose command now has an allow rule: {stale}"
+    )
 
 
 def test_allowlisted_command_parser_normalizes() -> None:
