@@ -657,13 +657,16 @@ def test_template_init_requires_sandbox_step() -> None:
         "`~/.claude/settings.json`",
     ):
         assert needle in step, f"the sandbox step no longer names {needle}"
-    pointer = f"Phase 0 step {number}"
+    # Whole-number match: "step 1" must not be satisfied by "step 10".
+    pointer = re.compile(rf"Phase 0 step {number}(?!\d)")
     exit_criteria = text.split("## Exit criteria")[1]
-    assert pointer in exit_criteria, "the exit criteria do not list the sandbox step"
+    assert pointer.search(exit_criteria), (
+        "the exit criteria do not list the sandbox step"
+    )
     for rel in ("CLAUDE.md", "README.md"):
-        assert pointer in (REPO_ROOT / rel).read_text(), (
+        assert pointer.search((REPO_ROOT / rel).read_text()), (
             f"{rel} points at a different TEMPLATE_INIT step than the sandbox "
-            f"step ({pointer}) — renumbered?"
+            f"step (Phase 0 step {number}) — renumbered?"
         )
     example = json.loads(SETTINGS_LOCAL_EXAMPLE.read_text())
     sandbox = example["sandbox"]
