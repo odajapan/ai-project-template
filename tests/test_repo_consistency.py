@@ -828,10 +828,20 @@ def test_interactive_commands_prompts_are_recorded() -> None:
     )
     dead = set(_PROMPT_KEPT) - exempted
     assert not dead, f"_PROMPT_KEPT entries no longer in the command files: {dead}"
-    # Probe: without the exemptions every recorded prompt must be reported,
-    # otherwise the scan is not reaching these files.
+    # An entry is also stale once its command has gained an allow rule: the
+    # scan above still counts it as used (exemptions are checked before the
+    # allow rules), so rerun without exemptions and name the entries the
+    # prompt-list no longer needs.
     unexempted, _ = _unlisted_commands(INTERACTIVE_COMMANDS, {})
-    assert len(unexempted) == len(_PROMPT_KEPT), unexempted
+    still_prompting = {
+        (name, command)
+        for name, command in _PROMPT_KEPT
+        if f"{name}: {command!r} has no allow rule" in unexempted
+    }
+    stale = set(_PROMPT_KEPT) - still_prompting
+    assert not stale, (
+        f"_PROMPT_KEPT entries whose command now has an allow rule: {stale}"
+    )
 
 
 def test_allowlisted_command_parser_normalizes() -> None:
