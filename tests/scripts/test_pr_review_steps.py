@@ -488,11 +488,48 @@ def test_run_done_when_commands_records_exit_and_tail(
     assert ran["ran"] == ["make", "check"]
     assert len(ran["output_tail"]) == steps.OUTPUT_TAIL_LINES
     assert ran["output_tail"][-1] == "boom"
+    assert ran["failure_signature"] == steps.failure_signature(
+        [f"line {n}" for n in range(30)] + ["boom"]
+    )
+    assert result["items"][1]["failure_signature"] is None, "a pass has none"
     assert "exit_code" not in result["items"][3], "the rg line must never run"
     assert [call[:3] for call in procs.calls] == [
         ["make", "check"],
         [sys.executable, "-m", "pytest"],
     ]
+
+
+def test_failure_signature_names_the_failing_tests_without_messages() -> None:
+    output = [
+        "F.                                     [100%]",
+        "FAILED tests/test_a.py::test_x - AssertionError: 0.31s vs 0.29s",
+        "ERROR tests/test_b.py - ImportError: no module",
+        "==== 1 failed, 1 error, 7 passed in 0.42s ====",
+    ]
+    assert steps.failure_signature(output) == [
+        "ERROR tests/test_b.py",
+        "FAILED tests/test_a.py::test_x",
+    ]
+    # The same failure a second later, with a new timing, is the same failure.
+    again = [
+        line.replace("0.42s", "1.07s").replace("0.31s", "0.33s") for line in output
+    ]
+    assert steps.failure_signature(again) == steps.failure_signature(output)
+
+
+def test_failure_signature_without_summary_lines_ignores_digits() -> None:
+    ruff = ["E501 Line too long (94 > 88)", "  --> src/x.py:837:89", "Found 1 error."]
+    make = ["make: *** [Makefile:139: test] Error 1"]
+    assert steps.failure_signature(ruff + make) == [
+        "E# Line too long (# > #)",
+        "  --> src/x.py:#:#",
+        "Found # error.",
+        "make: *** [Makefile:#: test] Error #",
+    ]
+    # A different failing recipe is a different failure even though make's
+    # own exit line is the same shape.
+    other = ["Found 2 errors.", "make: *** [Makefile:90: lint] Error 1"]
+    assert steps.failure_signature(other) != steps.failure_signature(make)
 
 
 def test_command_to_run_prefers_the_checkout_venv(tmp_path: Path) -> None:

@@ -455,8 +455,31 @@ def command_to_run(argv: Sequence[str], cwd: Path) -> list[str]:
     return list(argv)
 
 
+_PYTEST_SUMMARY_PREFIXES = ("FAILED ", "ERROR ")
+
+
+def failure_signature(output: Sequence[str]) -> list[str]:
+    """What makes two failing runs the same failure, for /implement's repeat stop.
+
+    pytest's short-summary lines name the failing tests (the message after
+    `` - `` is dropped: it can carry addresses and timings); when there are
+    none — ruff, mypy, make's own ``Error 1`` — the tail with every digit
+    replaced, so run times, counts and line numbers do not tell runs apart.
+    """
+
+    summary = {
+        line.split(" - ", 1)[0]
+        for line in output
+        if line.startswith(_PYTEST_SUMMARY_PREFIXES)
+    }
+    if summary:
+        return sorted(summary)
+    return [re.sub(r"\d+", "#", line) for line in output[-OUTPUT_TAIL_LINES:]]
+
+
 def run_done_when_commands(result: dict[str, Any], cwd: Path) -> dict[str, Any]:
-    """Run every ``runnable`` item of *result* in *cwd*; record exit code and tail."""
+    """Run every ``runnable`` item of *result* in *cwd*; record exit code, tail,
+    and — on failure — the ``failure_signature``."""
 
     for item in result["items"]:
         if not item.get("runnable"):
@@ -474,6 +497,9 @@ def run_done_when_commands(result: dict[str, Any], cwd: Path) -> dict[str, Any]:
         output = completed.stdout.splitlines() + completed.stderr.splitlines()
         item["exit_code"] = completed.returncode
         item["output_tail"] = output[-OUTPUT_TAIL_LINES:]
+        item["failure_signature"] = (
+            None if completed.returncode == 0 else failure_signature(output)
+        )
     return result
 
 

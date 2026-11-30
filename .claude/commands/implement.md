@@ -31,9 +31,9 @@ measurement, and decides whether to go another round. It never takes
 the agent's "it passes" as the result — the script's exit codes are.
 
 It runs between `/start-task` and `/finish-task`. It does not commit,
-push, or run `gh`; `/finish-task` groups the work into Conventional
-Commits. Its only writes are the agent's edits in the tree and the
-scratchpad file below.
+push, or run `gh`, and its brief forbids the agent to stage or commit;
+`/finish-task` groups the work into Conventional Commits. Its only
+writes are the agent's edits in the tree and the scratchpad file below.
 
 ## Steps
 
@@ -71,24 +71,33 @@ scratchpad file below.
    at the baseline with their `output_tail`; for later rounds, the lines
    that still fail with their `output_tail`, the `make check` tail from
    step 4, and "the previous round's edits are in the tree — read them
-   before changing them"; and a reminder of the rules the agent already
-   carries: the smallest change, tests mirror `src/`, mock the API,
-   `make check` green, no commit or push. Its reply is the agent's
-   account of the round; step 4 is the measurement.
+   before changing them"; the rules the agent already carries (the
+   smallest change, tests mirror `src/`, mock the API, `make check`
+   green, no push); and this command's own rule, which the agent file
+   does not state: **no `git add`, no `git commit`** — the loop measures
+   the working tree against the branch point, and `/finish-task` makes
+   the commits. Its reply is the agent's account of the round; step 4
+   is the measurement.
 4. **Check.** Run step 2's command again, then `make check`; record ✓
    (`exit_code` 0) or ✗ per command line and `make check`'s exit code.
    - Every runnable command line ✓ and `make check` exited 0: the loop
      is done — go to step 6.
-   - Otherwise apply the stop conditions, in this order. **Scope**:
-     `git diff --shortstat` plus the lines of untracked files exceeds
-     500 lines, or the files touched (`git status --porcelain`,
-     modified and untracked) outside the declaration's In scope exceed
-     3 → stop, "scope limit". **Repeated failure**: a command line
-     failed in this round and the previous one with the same last line
-     of `output_tail` — two attempts did not resolve it (`AGENTS.md`,
-     "Scope & stop conditions") → stop, "repeated failure". **Cap**: N
-     equals rounds → stop, "round limit". A stop goes to step 6 with
-     the tree as it is: nothing is reverted, the human reads the diff.
+   - Otherwise apply the stop conditions, in this order. **Scope**,
+     measured from the branch point so that nothing the agent staged
+     or committed despite the brief drops out of the count: with
+     `base=$(git merge-base main HEAD)`, `git diff --shortstat $base`
+     plus the lines of untracked files exceeds 500 lines, or the files
+     in `git diff --name-only $base` plus the untracked ones that lie
+     outside the declaration's In scope exceed 3 → stop, "scope
+     limit". **Repeated failure**: a command line failed in this round
+     and the previous one with the same `failure_signature` — the
+     script's summary of a failure (the failing tests' ids, or the
+     tail with digits masked), so a new timing is not a new failure
+     and make's own `Error 1` line alone is not the same one — two
+     attempts did not resolve it (`AGENTS.md`, "Scope & stop
+     conditions") → stop, "repeated failure". **Cap**: N equals
+     rounds → stop, "round limit". A stop goes to step 6 with the tree
+     as it is: nothing is reverted, the human reads the diff.
    - Else N+1, back to step 3.
 5. **Manual and untyped lines** are not checked here — `/pr-review`
    reads for them once the PR exists, and the human sees them in the PR
