@@ -877,3 +877,20 @@ def test_allowlisted_command_parser_normalizes() -> None:
     assert not any(
         _bash_rule_matches(r, "git stash") for r in settings["permissions"]["allow"]
     )
+
+
+# The /implement loop measures the working tree against the branch point, so
+# a commit by the agent would hide work from the scope count and from
+# /finish-task's commit grouping. The agent file and the step 3 brief must
+# both forbid it.
+def test_implementer_agent_forbids_staging_and_committing() -> None:
+    agent = (REPO_ROOT / ".claude" / "agents" / "implementer.md").read_text()
+    missing = [c for c in ("`git add`", "`git commit`") if c not in agent]
+    assert not missing, (
+        f".claude/agents/implementer.md no longer forbids {missing}; the "
+        "/implement loop would see a committed tree as no work"
+    )
+    command = (REPO_ROOT / ".claude" / "commands" / "implement.md").read_text()
+    assert "**no `git add`, no `git commit`**" in command, (
+        "/implement step 3 must keep repeating the no-commit rule the agent file states"
+    )

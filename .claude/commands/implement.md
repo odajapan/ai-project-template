@@ -73,11 +73,11 @@ writes are the agent's edits in the tree and the scratchpad file below.
    step 4, and "the previous round's edits are in the tree — read them
    before changing them"; the rules the agent already carries (the
    smallest change, tests mirror `src/`, mock the API, `make check`
-   green, no push); and this command's own rule, which the agent file
-   does not state: **no `git add`, no `git commit`** — the loop measures
-   the working tree against the branch point, and `/finish-task` makes
-   the commits. Its reply is the agent's account of the round; step 4
-   is the measurement.
+   green, no push); and, repeated because it is the loop's exit
+   condition: **no `git add`, no `git commit`** (the agent file states
+   it too) — the loop measures the working tree against the branch
+   point, and `/finish-task` makes the commits. Its reply is the
+   agent's account of the round; step 4 is the measurement.
 4. **Check.** Run step 2's command again, then `make check`; record ✓
    (`exit_code` 0) or ✗ per command line and `make check`'s exit code.
    - Every runnable command line ✓ and `make check` exited 0: the loop
