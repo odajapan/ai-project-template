@@ -51,6 +51,7 @@
       "Bash(find:*)",
       "Bash(grep:*)",
       "Bash(rg:*)",
+      "Bash(python3 scripts/pr_review_steps.py:*)",
       "Bash(python scripts/jira_task.py:*)",
       "Bash(scripts/jira_task.py:*)",
       "Bash(python scripts/daily_report.py:*)",
