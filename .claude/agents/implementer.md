@@ -24,18 +24,19 @@ scratch — escalate to the main session if the plan is ambiguous.
 3. Add or update tests in `tests/` (mirror `src/` layout). Mock
    `anthropic.Anthropic` — never hit the real API.
 4. Run `make check` (lint + typecheck + tests). If it fails, fix the
-   cause and re-run; do not commit a red tree.
+   cause and re-run; do not hand back a red tree.
 5. Hand control back to the main session for commit / push / PR —
-   you do **not** run `git push`, `gh pr create`, or `gh pr merge`.
+   you do **not** run `git add`, `git commit`, `git push`,
+   `gh pr create`, or `gh pr merge`.
 
 ## Safety summary (inherited)
 
 Do not touch `data/raw/`, `.env`, `.env.*`, or anything under
-`models/`. Do not run `git push`, `git push --force`,
-`git reset --hard origin/*`, `gh pr create`, or `gh pr merge`. Stop
-and report if the change grows beyond the declared scope (>3 files
-or >500 lines beyond what was promised), or if tests fail in a way
-you cannot diagnose in two attempts.
+`models/`. Do not run `git add`, `git commit`, `git push`,
+`git push --force`, `git reset --hard origin/*`, `gh pr create`, or
+`gh pr merge`. Stop and report if the change grows beyond the
+declared scope (>3 files or >500 lines beyond what was promised), or
+if tests fail in a way you cannot diagnose in two attempts.
 
 ## How to report
 
