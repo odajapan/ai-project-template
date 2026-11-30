@@ -678,3 +678,111 @@ def test_template_init_requires_sandbox_step() -> None:
     # The step says strictAllowlist is honored only in user/managed settings;
     # shipping it in the project example would suggest otherwise.
     assert "strictAllowlist" not in sandbox.get("network", {})
+
+
+# Learning edge from PR #99 (2026-11-29): /pr-review's autonomous report step
+# told Claude to run `gh pr comment`, which no allow rule covered, so an
+# unattended run would stall on a prompt nobody answers. The command files on
+# the unattended path (`/start-task` → `/finish-task` → `/pr-review`) are
+# scanned for every `gh` / `git` command they instruct; each must match an
+# allow rule in .claude/settings.json and no deny rule. A mention the file
+# does not ask Claude to run is listed in _NOT_RUN with the reason; a dead
+# entry fails too, so the list stays honest.
+
+UNATTENDED_COMMANDS = ("start-task.md", "finish-task.md", "pr-review.md")
+_NOT_RUN = {
+    ("pr-review.md", "git revert"): "names the undo a Fix must allow; never run",
+    ("pr-review.md", "git restore"): "discards edits — the prompt is wanted",
+    ("finish-task.md", "gh pr merge"): "step 7 forbids it; merging is /land",
+}
+_INLINE_COMMAND = re.compile(r"`((?:gh|git) [^`]*)`")
+_FENCED_COMMAND = re.compile(r"^\s*((?:gh|git) .*)$")
+_SHELL_SEPARATOR = re.compile(r"\s*(?:&&|\|\||;|\|)\s*")
+_REDIRECT = re.compile(r"\s+\d?>.*$")
+_PLACEHOLDER = re.compile(r"<[^<>]+>|\$ARGUMENTS")
+# Placeholders that stand for the task branch: `git push origin claude/*`
+# must match them, so they are filled with a claude/ name.
+_BRANCH_PLACEHOLDERS = ("<headRefName>", "<current-branch>")
+
+
+def _normalize_command(raw: str) -> list[str]:
+    for placeholder in _BRANCH_PLACEHOLDERS:
+        raw = raw.replace(placeholder, "claude/x")
+    raw = _PLACEHOLDER.sub("x", raw)
+    commands = []
+    for piece in _SHELL_SEPARATOR.split(raw):
+        piece = _REDIRECT.sub("", piece).strip()
+        if piece.startswith(("gh ", "git ")):
+            commands.append(piece)
+    return commands
+
+
+def _instructed_commands(text: str) -> set[str]:
+    commands: set[str] = set()
+    in_fence = False
+    for line in text.splitlines():
+        if _FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            match = _FENCED_COMMAND.match(line)
+            raws = [match.group(1)] if match else []
+        else:
+            raws = _INLINE_COMMAND.findall(line)
+        for raw in raws:
+            commands.update(_normalize_command(raw))
+    return commands
+
+
+def test_unattended_commands_are_allowlisted() -> None:
+    settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text())
+    allow = settings["permissions"]["allow"]
+    deny = settings["permissions"]["deny"]
+    exempted: set[tuple[str, str]] = set()
+    problems = []
+    for name in UNATTENDED_COMMANDS:
+        commands = _instructed_commands((COMMANDS_DIR / name).read_text())
+        assert commands, f"{name} instructs no gh/git command — parser broke?"
+        for command in sorted(commands):
+            if (name, command) in _NOT_RUN:
+                exempted.add((name, command))
+            elif any(_bash_rule_matches(r, command) for r in deny):
+                problems.append(f"{name}: {command!r} hits a deny rule")
+            elif not any(_bash_rule_matches(r, command) for r in allow):
+                problems.append(f"{name}: {command!r} has no allow rule")
+    assert not problems, (
+        "an unattended run would stall on a permission prompt for:\n  "
+        + "\n  ".join(problems)
+        + "\nadd a `Bash(<tool> <subcommand>:*)` rule to .claude/settings.json, "
+        "or list the mention in _NOT_RUN with why the file does not run it"
+    )
+    dead = set(_NOT_RUN) - exempted
+    assert not dead, f"_NOT_RUN entries no longer in the command files: {dead}"
+
+
+def test_allowlisted_command_parser_normalizes() -> None:
+    text = (
+        "Run `git checkout main && git pull --ff-only origin main`, then\n"
+        "`gh pr diff <number> > <scratchpad>/r1.diff` and\n"
+        "`git push origin <headRefName>` (never force).\n"
+        "```bash\n"
+        "git fetch origin --prune\n"
+        "python scripts/x.py --flag\n"
+        "```\n"
+        "Plain git in prose and `make check` are not commands here.\n"
+    )
+    assert _instructed_commands(text) == {
+        "git checkout main",
+        "git pull --ff-only origin main",
+        "gh pr diff x",
+        "git push origin claude/x",
+        "git fetch origin --prune",
+    }
+    # Probe: a command the files do not use today must reach the allow check
+    # and find no rule, otherwise the tripwire above cannot fire.
+    settings = json.loads((REPO_ROOT / ".claude" / "settings.json").read_text())
+    probe = _instructed_commands("then `git stash` the rest")
+    assert probe == {"git stash"}
+    assert not any(
+        _bash_rule_matches(r, "git stash") for r in settings["permissions"]["allow"]
+    )
