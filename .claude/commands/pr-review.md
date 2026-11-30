@@ -250,7 +250,9 @@ user to decide.
    `not verified (cap)`; style and beyond-Done-when items are labelled
    with their kind. Called this way the verifier reads code only, so a
    verdict edits and pushes nothing and adds no write to `--no-fix`
-   beyond the two the Modes section names.
+   beyond the two the Modes section names. Keep two counts for 9a:
+   how many items this step handed to the verifier, and how many of
+   those came back `CONFIRMED` or `PLAUSIBLE`.
 8. **Fix and re-review** (fix loop only).
    1. If a Fix item repeats a finding already fixed in an earlier round
       (the same problem in the same function or section — match on the
@@ -330,16 +332,22 @@ user to decide.
    this spelling (`tests/scripts/test_pr_review_stats.py` holds the
    script to them):
    ```
-   <!-- pr-review: date=<YYYY-MM-DD> level=<low|medium|high> mode=<fix|no-fix> rounds=<n> findings=<n> fixed=<n> asked=<n> no_action=<n> head=<sha> -->
+   <!-- pr-review: date=<YYYY-MM-DD> level=<low|medium|high> mode=<fix|no-fix> rounds=<n> findings=<n> fixed=<n> asked=<n> no_action=<n> verified=<n> overturned=<n> head=<sha> -->
    ```
    `rounds` is the number of reviews run; `findings` the sum over all
    rounds, Skipped items included; `fixed` / `asked` / `no_action` the
    bucket totals over all rounds (in `--no-fix` mode `fixed` is 0 and
-   the Fixable-not-applied items are in `findings` only); `head` the
+   the Fixable-not-applied items are in `findings` only); `verified`
+   the number of No action items step 7 handed to the verifier over
+   all rounds and `overturned` how many of those came back `CONFIRMED`
+   or `PLAUSIBLE` — they were triaged again, so they sit under `fixed`
+   or `asked`, and `overturned` never exceeds `verified` (both 0 when
+   no round had a "not a problem" item); `head` the
    SHA 8.8 pushed, or step 1's `headRefOid` when nothing was pushed.
    Write it with `python scripts/pr_review_steps.py record --pr-file
    <pr.json> --level <level> --mode <fix|no-fix> --rounds <n>
-   --findings <n> --fixed <n> --asked <n> --no-action <n> --head <sha>`,
+   --findings <n> --fixed <n> --asked <n> --no-action <n> --verified <n>
+   --overturned <n> --head <sha>`,
    adding `--pushed-from <the head 8.8 pushed from>` after a push. The
    script appends — never replaces, so earlier runs' lines stay — and
    writes only while the PR is still `OPEN`, not from a fork, and at the
@@ -359,7 +367,8 @@ user to decide.
    before the sections below (with `ultra` there is nothing to paste).
    Then:
    - **Rounds**: one line per round — number of findings and how many
-     were fixed / asked / no action; the fix commit SHA.
+     were fixed / asked / no action, then verified / overturned when
+     step 7 called the verifier; the fix commit SHA.
    - **Done when** (only when step 5 verified at least one item): one
      line per item, ✓ / ✗ / not run, with the evidence — the command and
      its result, or `file:line` — the `untyped` label where step 5 gave

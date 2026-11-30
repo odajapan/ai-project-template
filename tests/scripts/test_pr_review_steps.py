@@ -538,6 +538,8 @@ def _fields(**overrides: Any) -> dict[str, Any]:
         "fixed": 2,
         "asked": 1,
         "no_action": 0,
+        "verified": 0,
+        "overturned": 0,
         "head": HEAD[:7],
     }
     fields.update(overrides)
@@ -749,7 +751,8 @@ def test_main_record_writes_through_gh(
     argv = [
         "record", "--pr-file", str(pr_file), "--date", "2026-11-29",
         "--level", "low", "--mode", "no-fix", "--rounds", "1", "--findings", "1",
-        "--fixed", "0", "--asked", "0", "--no-action", "0", "--head", HEAD[:7],
+        "--fixed", "0", "--asked", "0", "--no-action", "0", "--verified", "0",
+        "--overturned", "0", "--head", HEAD[:7],
     ]  # fmt: skip
     code, result = _main(argv, capsys)
     assert code == 0
@@ -769,11 +772,43 @@ def test_main_record_rejects_negative_counts(
     argv = [
         "record", "--pr-file", str(pr_file), "--level", "low", "--mode", "fix",
         "--rounds", "1", "--findings", "-1", "--fixed", "0", "--asked", "0",
-        "--no-action", "0", "--head", HEAD[:7],
+        "--no-action", "0", "--verified", "0", "--overturned", "0",
+        "--head", HEAD[:7],
     ]  # fmt: skip
     code, result = _main(argv, capsys)
     assert code == 1
     assert "negative" in result["error"]
+
+
+def test_main_record_rejects_overturned_above_verified(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pr_file = tmp_path / "pr.json"
+    pr_file.write_text(json.dumps(_pr()))
+    argv = [
+        "record", "--pr-file", str(pr_file), "--level", "low", "--mode", "fix",
+        "--rounds", "1", "--findings", "2", "--fixed", "1", "--asked", "0",
+        "--no-action", "1", "--verified", "1", "--overturned", "2",
+        "--head", HEAD[:7],
+    ]  # fmt: skip
+    code, result = _main(argv, capsys)
+    assert code == 1
+    assert "overturned (2) cannot exceed verified (1)" in result["error"]
+
+
+def test_main_record_requires_the_verifier_counts(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pr_file = tmp_path / "pr.json"
+    pr_file.write_text(json.dumps(_pr()))
+    argv = [
+        "record", "--pr-file", str(pr_file), "--level", "low", "--mode", "fix",
+        "--rounds", "1", "--findings", "0", "--fixed", "0", "--asked", "0",
+        "--no-action", "0", "--head", HEAD[:7],
+    ]  # fmt: skip
+    code, result = _main(argv, capsys)
+    assert code == 1
+    assert "--verified" in result["error"]
 
 
 def test_main_record_refuses_ultra(
@@ -784,7 +819,8 @@ def test_main_record_refuses_ultra(
     argv = [
         "record", "--pr-file", str(pr_file), "--level", "ultra", "--mode", "fix",
         "--rounds", "1", "--findings", "0", "--fixed", "0", "--asked", "0",
-        "--no-action", "0", "--head", HEAD[:7],
+        "--no-action", "0", "--verified", "0", "--overturned", "0",
+        "--head", HEAD[:7],
     ]  # fmt: skip
     code, result = _main(argv, capsys)
     assert code == 1

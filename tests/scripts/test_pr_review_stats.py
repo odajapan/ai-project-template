@@ -25,7 +25,12 @@ import pr_review_stats as stats  # noqa: E402
 
 MARKER = (
     "<!-- pr-review: date=2026-11-29 level=low mode=fix rounds=3 findings=7 "
-    "fixed=5 asked=1 no_action=1 head=4472def -->"
+    "fixed=5 asked=1 no_action=1 verified=1 overturned=0 head=4472def -->"
+)
+# A record written before step 7 counted its verifier calls (PRs #96-#102).
+LEGACY_MARKER = (
+    "<!-- pr-review: date=2026-11-30 level=high mode=no-fix rounds=1 "
+    "findings=3 fixed=0 asked=1 no_action=1 head=abc1234 -->"
 )
 
 
@@ -77,9 +82,26 @@ def test_runs_from_pr_builds_typed_runs() -> None:
             fixed=5,
             asked=1,
             no_action=1,
+            verified=1,
+            overturned=0,
             head="4472def",
         )
     ]
+
+
+def test_runs_from_pr_accepts_legacy_markers_without_verifier_counts() -> None:
+    runs, warnings = stats.runs_from_pr(_pr(96, LEGACY_MARKER))
+    assert warnings == []
+    assert len(runs) == 1
+    assert runs[0].no_action == 1
+    assert runs[0].verified is None and runs[0].overturned is None
+
+
+def test_runs_from_pr_rejects_non_integer_verifier_counts() -> None:
+    body = MARKER.replace("verified=1", "verified=one")
+    runs, warnings = stats.runs_from_pr(_pr(8, body))
+    assert runs == []
+    assert len(warnings) == 1 and "one" in warnings[0]
 
 
 def test_runs_from_pr_reports_malformed_markers_without_dropping_good_ones() -> None:
@@ -112,18 +134,15 @@ def test_render_table_and_totals() -> None:
     runs, unrecorded, warnings = stats.collect(
         [
             _pr(1, MARKER),
-            _pr(
-                2,
-                "<!-- pr-review: date=2026-11-30 level=high mode=no-fix rounds=1 "
-                "findings=3 fixed=0 asked=1 no_action=1 head=abc1234 -->",
-            ),
+            _pr(2, LEGACY_MARKER),
             _pr(3, ""),
         ]
     )
     out = stats.render(runs, unrecorded, warnings)
     lines = out.splitlines()
     assert lines[0].split() == [
-        "PR", "date", "level", "mode", "rounds", "find", "fix", "ask", "none"
+        "PR", "date", "level", "mode", "rounds", "find", "fix", "ask", "none",
+        "verif", "over",
     ]  # fmt: skip
     assert lines[1].split() == [
         "#1",
@@ -135,6 +154,8 @@ def test_render_table_and_totals() -> None:
         "5",
         "1",
         "1",
+        "1",
+        "0",
     ]
     assert lines[2].split() == [
         "#2",
@@ -146,10 +167,16 @@ def test_render_table_and_totals() -> None:
         "0",
         "1",
         "1",
+        "-",
+        "-",
     ]
     assert "runs: 2 over 2 PRs; PRs without a record: 1" in out
     assert "rounds: 4 total, 2.0 per run" in out
     assert "findings: 10; fixed 5 (50%), asked 2 (20%), no action 2 (20%)" in out
+    assert (
+        "verified: 1 No-action items sent to the verifier over 1 runs; "
+        "overturned 0 (0%); 1 runs predate the field" in out
+    )
     assert "unrecorded: #3" in out
     assert "malformed" not in out
 
@@ -159,6 +186,8 @@ def test_render_with_no_runs_does_not_divide_by_zero() -> None:
     assert "(no runs recorded)" in out
     assert "rounds: 0" in out
     assert "fixed 0, asked 0, no action 0" in out
+    assert "verified: 0 No-action items sent to the verifier over 0 runs" in out
+    assert "predate" not in out
     assert "malformed records:\n  #4 run 1: missing ['head']" in out
 
 
@@ -211,7 +240,8 @@ def test_main_json_dumps_runs(capsys: pytest.CaptureFixture[str]) -> None:
         {
             "number": 95, "title": "t", "url": "https://github.com/o/r/pull/95",
             "date": "2026-11-29", "level": "low", "mode": "fix", "rounds": 3,
-            "findings": 7, "fixed": 5, "asked": 1, "no_action": 1, "head": "4472def",
+            "findings": 7, "fixed": 5, "asked": 1, "no_action": 1, "verified": 1,
+            "overturned": 0, "head": "4472def",
         }
     ]  # fmt: skip
 
