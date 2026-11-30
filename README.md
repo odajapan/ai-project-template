@@ -426,7 +426,8 @@ session being able to do anything genuinely dangerous. The guardrails:
   prefix matches on the command text, not a security boundary — the
   OS-level control is the `sandbox` block in
   `.claude/settings.local.json.example` (filesystem deny lists + network
-  allowlist); enable it before unattended runs, and put
+  allowlist); enable it before unattended runs (`docs/TEMPLATE_INIT.md`
+  Phase 0 step 11), and put
   `strictAllowlist: true` + `allowUnsandboxedCommands: false` in
   `~/.claude/settings.json` — in bypass-permissions mode the repo-level
   block alone still lets off-list hosts through. Merging

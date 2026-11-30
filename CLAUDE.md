@@ -37,8 +37,8 @@ The OS-level control is Claude Code's **sandbox** — filesystem `denyRead` /
 `denyWrite` for `.env`, `secrets/`, `data/raw/`, `models/`, plus a network
 `allowedDomains` allowlist. A ready-to-copy block is in
 `.claude/settings.local.json.example`. It is off by default only because the
-domain list has no one-size-fits-all value; set it per project before running
-unattended somewhere exfiltration risk matters. **Two settings must live in
+domain list has no one-size-fits-all value; enabling it is `docs/TEMPLATE_INIT.md`
+Phase 0 step 11, due before the project's first unattended run. **Two settings must live in
 `~/.claude/settings.json` (or managed settings), not in the repo**, or
 `--dangerously-skip-permissions` auto-approves the gap: `sandbox.network.strictAllowlist: true` (project files cannot set it) and
 `sandbox.allowUnsandboxedCommands: false` (a project `true` would override

@@ -59,6 +59,26 @@ below.
     fails `make check` once `pyproject.toml` is renamed while the
     baseline is still empty. A project that never wants template
     reviews deletes the ini file instead — a missing file is an opt-out.
+11. Enable the sandbox before the first unattended run. The deny rules in
+    `.claude/settings.json` are text-prefix tripwires, not a security
+    boundary (`CLAUDE.md`, "Permission rules are tripwires"); the OS-level
+    control is the `sandbox` block in `.claude/settings.local.json.example`.
+    Copy that file to `.claude/settings.local.json` (gitignored, so every
+    clone and worktree repeats this step), replace `network.allowedDomains`
+    with the hosts this project's tooling actually calls (Jira host, npm
+    registry, cloud APIs, …), and set `sandbox.enabled` to `true`. Then,
+    once per machine, put `sandbox.network.strictAllowlist: true` and
+    `sandbox.allowUnsandboxedCommands: false` in `~/.claude/settings.json`:
+    the first key is ignored in project files, the second is overridden by
+    a `true` in any project file, and without them
+    `--dangerously-skip-permissions` approves off-list hosts and the
+    unsandboxed retry without a prompt. Caveat: `.env` is in `denyRead`,
+    so the app's `load_dotenv()` fails inside sandboxed Bash — export
+    `ANTHROPIC_API_KEY` in the shell for `/llm-test` and `examples/`, or
+    drop `.env` from `denyRead` and rely on the Read/Edit deny rules alone.
+    A project that will never run unattended may skip this step; say so in
+    the init commit message so the omission is on record rather than
+    forgotten.
 
 ## Phase 1 — Prune
 
@@ -131,6 +151,9 @@ Do not start the first feature task until all of these hold:
   renamed it yet — see Phase 2 step 6).
 - `git config -f .claude/template-sync.ini template.commit` prints a
   commit (Phase 0 step 10), or the file was deliberately deleted.
+- `.claude/settings.local.json` exists with `sandbox.enabled` set to `true`
+  (Phase 0 step 11), or the init commit message says this project never
+  runs unattended.
 - No references remain to files deleted in Phase 1 (`make precommit`
   catches broken links via the standard hooks; also worth a manual
   `git grep` for filenames you removed).
