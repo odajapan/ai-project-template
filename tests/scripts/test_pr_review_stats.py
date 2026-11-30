@@ -97,6 +97,14 @@ def test_runs_from_pr_accepts_legacy_markers_without_verifier_counts() -> None:
     assert runs[0].verified is None and runs[0].overturned is None
 
 
+def test_runs_from_pr_rejects_half_of_the_verifier_pair() -> None:
+    # Only a hand-edited marker can carry one of the two; record writes both.
+    body = MARKER.replace(" overturned=0", "")
+    runs, warnings = stats.runs_from_pr(_pr(9, body))
+    assert runs == []
+    assert warnings == ["#9 run 1: has ['verified'] without ['overturned']"]
+
+
 def test_runs_from_pr_rejects_non_integer_verifier_counts() -> None:
     body = MARKER.replace("verified=1", "verified=one")
     runs, warnings = stats.runs_from_pr(_pr(8, body))

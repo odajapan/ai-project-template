@@ -100,6 +100,13 @@ def runs_from_pr(pr: dict[str, Any]) -> tuple[list[Run], list[str]]:
         if missing:
             warnings.append(f"#{pr['number']} run {index}: missing {missing}")
             continue
+        present = [key for key in OPTIONAL_FIELDS if key in fields]
+        if present and len(present) < len(OPTIONAL_FIELDS):
+            warnings.append(
+                f"#{pr['number']} run {index}: has {present} without "
+                f"{[key for key in OPTIONAL_FIELDS if key not in fields]}"
+            )
+            continue
         try:
             counts = {key: int(fields[key]) for key in INT_FIELDS if key in fields}
         except ValueError as exc:
