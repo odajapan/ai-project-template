@@ -488,11 +488,48 @@ def test_run_done_when_commands_records_exit_and_tail(
     assert ran["ran"] == ["make", "check"]
     assert len(ran["output_tail"]) == steps.OUTPUT_TAIL_LINES
     assert ran["output_tail"][-1] == "boom"
+    assert ran["failure_signature"] == steps.failure_signature(
+        [f"line {n}" for n in range(30)] + ["boom"]
+    )
+    assert result["items"][1]["failure_signature"] is None, "a pass has none"
     assert "exit_code" not in result["items"][3], "the rg line must never run"
     assert [call[:3] for call in procs.calls] == [
         ["make", "check"],
         [sys.executable, "-m", "pytest"],
     ]
+
+
+def test_failure_signature_names_the_failing_tests_without_messages() -> None:
+    output = [
+        "F.                                     [100%]",
+        "FAILED tests/test_a.py::test_x - AssertionError: 0.31s vs 0.29s",
+        "ERROR tests/test_b.py - ImportError: no module",
+        "==== 1 failed, 1 error, 7 passed in 0.42s ====",
+    ]
+    assert steps.failure_signature(output) == [
+        "ERROR tests/test_b.py",
+        "FAILED tests/test_a.py::test_x",
+    ]
+    # The same failure a second later, with a new timing, is the same failure.
+    again = [
+        line.replace("0.42s", "1.07s").replace("0.31s", "0.33s") for line in output
+    ]
+    assert steps.failure_signature(again) == steps.failure_signature(output)
+
+
+def test_failure_signature_without_summary_lines_ignores_digits() -> None:
+    ruff = ["E501 Line too long (94 > 88)", "  --> src/x.py:837:89", "Found 1 error."]
+    make = ["make: *** [Makefile:139: test] Error 1"]
+    assert steps.failure_signature(ruff + make) == [
+        "E# Line too long (# > #)",
+        "  --> src/x.py:#:#",
+        "Found # error.",
+        "make: *** [Makefile:#: test] Error #",
+    ]
+    # A different failing recipe is a different failure even though make's
+    # own exit line is the same shape.
+    other = ["Found 2 errors.", "make: *** [Makefile:90: lint] Error 1"]
+    assert steps.failure_signature(other) != steps.failure_signature(make)
 
 
 def test_command_to_run_prefers_the_checkout_venv(tmp_path: Path) -> None:
@@ -725,6 +762,58 @@ def test_main_done_when_run_executes_only_allowlisted_commands(
         None,
     ]
     assert ["rg", "--pre", "cat", ".env"] not in procs.calls
+
+
+def test_main_done_when_body_file_runs_the_local_declaration(
+    procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    procs.answer("git", "rev-parse", "--show-toplevel", out=f"{tmp_path}\n")
+    procs.answer("make", "check", out="ok\n")
+    procs.answer(sys.executable, "-m", "pytest", out="2 passed\n")
+    body_file = tmp_path / "done-when.md"
+    body_file.write_text(BODY)
+    code, result = _main(["done-when", "--body-file", str(body_file), "--run"], capsys)
+    assert code == 0
+    assert result["status"] == "ok"
+    # Same typing and allowlist as the PR-body form; a local file is never a
+    # fork's, so every allowlisted command runs.
+    assert [item["kind"] for item in result["items"]] == [
+        "command", "command", "manual", "command", "untyped", "untyped",
+    ]  # fmt: skip
+    assert [item.get("exit_code") for item in result["items"]] == [
+        0, 0, None, None, None, None,
+    ]  # fmt: skip
+    assert result["items"][3]["reason"] == "not run (not on the allowlist)"
+    assert ["rg", "--pre", "cat", ".env"] not in procs.calls
+
+
+def test_main_done_when_body_file_stops_on_a_missing_file(
+    procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, result = _main(
+        ["done-when", "--body-file", str(tmp_path / "absent.md")], capsys
+    )
+    assert code == 1
+    assert "absent.md" in result["error"]
+    assert procs.calls == []
+
+
+def test_main_done_when_body_file_and_pr_file_are_exclusive(
+    procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pr_file = tmp_path / "pr.json"
+    pr_file.write_text(json.dumps(_pr()))
+    body_file = tmp_path / "done-when.md"
+    body_file.write_text(BODY)
+    code, result = _main(
+        ["done-when", "--pr-file", str(pr_file), "--body-file", str(body_file)],
+        capsys,
+    )
+    assert code == 1
+    assert "not allowed with" in result["error"]
+    code, result = _main(["done-when"], capsys)
+    assert code == 1
+    assert "required" in result["error"]
 
 
 def test_main_done_when_without_run_touches_nothing(

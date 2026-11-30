@@ -57,10 +57,11 @@ that implements it:
 
 - **loop** — produce → check → correct → repeat, inside one node, until a
   machine-evaluable check passes (`make check` exit 0, never "looks good").
-  Here: implement → `make check` → fix until it exits 0. The `/pr-review`
-  fix loop wraps that in a model review, capped at 10 rounds because a
-  reviewer's verdict is not machine-evaluable; it normally ends earlier,
-  when the Fix bucket is empty, repeats included.
+  Here: `/implement` — the `implementer` agent, then the task's Done-when
+  command lines and `make check` by script, until every line exits 0.
+  The `/pr-review` fix loop wraps that in a model review, capped at 10
+  rounds because a reviewer's verdict is not machine-evaluable; it
+  normally ends earlier, when the Fix bucket is empty, repeats included.
 - **gate** — a verdict that decides what runs next. `make check` locally,
   CI + branch protection + `/land` for the merge.
 - **worker** — one unit of work, one lens, its own context: the agents in
@@ -104,6 +105,10 @@ Slash commands (run inside Claude Code):
 - `/add-tool <name>` — scaffold a new ToolDefinition + handler + test
 - `/new-rule <name>` — create a path-scoped rule under `.claude/rules/`
 - `/start-task <name>` — cut a `claude/<name>` branch and declare scope
+- `/implement [--rounds <n>]` — drive the task from its Done-when lines:
+  the `implementer` agent works, the Done-when commands and `make check`
+  run by script, failures go back to the agent, until every command line
+  is green (default 5 rounds; never commits or pushes)
 - `/finish-task [--no-fix]` — run checks, push, open a PR, and start
   `/pr-review` while CI runs in the background
 - `/pr-review [level] [--no-fix] [...]` — review this branch's open PR
