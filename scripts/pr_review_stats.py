@@ -13,9 +13,9 @@ it is fixed without a human" is answered from the PRs rather than from memory.
 
 Run from any checkout with ``gh`` authenticated::
 
-    python scripts/pr_review_stats.py                 # merged PRs, newest 100
-    python scripts/pr_review_stats.py --state all --limit 200
-    python scripts/pr_review_stats.py --json          # the parsed runs as JSON
+    python3 scripts/pr_review_stats.py                 # merged PRs, newest 100
+    python3 scripts/pr_review_stats.py --state all --limit 200
+    python3 scripts/pr_review_stats.py --json          # the parsed runs as JSON
 """
 
 from __future__ import annotations

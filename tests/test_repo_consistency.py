@@ -727,8 +727,10 @@ _PROMPT_KEPT = {
         "step 7 writes a template diff into the index; the prompt names the file"
     ),
 }
-_INLINE_COMMAND = re.compile(r"`((?:gh|git) [^`]*)`")
-_FENCED_COMMAND = re.compile(r"^\s*((?:gh|git) .*)$")
+# `python3 scripts/` is the step scripts (`pr_review_steps.py`): stdlib-only, so
+# the commands call them without the venv, and the call needs its own rule.
+_INLINE_COMMAND = re.compile(r"`((?:gh |git |python3 scripts/)[^`]*)`")
+_FENCED_COMMAND = re.compile(r"^\s*((?:gh |git |python3 scripts/).*)$")
 _SHELL_SEPARATOR = re.compile(r"\s*(?:&&|\|\||;|\|)\s*")
 _REDIRECT = re.compile(r"\s+\d?>.*$")
 _PLACEHOLDER = re.compile(r"<[^<>]+>|\$ARGUMENTS")
@@ -744,7 +746,7 @@ def _normalize_command(raw: str) -> list[str]:
     commands = []
     for piece in _SHELL_SEPARATOR.split(raw):
         piece = _REDIRECT.sub("", piece).strip()
-        if piece.startswith(("gh ", "git ")):
+        if piece.startswith(("gh ", "git ", "python3 scripts/")):
             commands.append(piece)
     return commands
 
@@ -792,7 +794,7 @@ def _unlisted_commands(
     problems = []
     for name in names:
         commands = _instructed_commands((COMMANDS_DIR / name).read_text())
-        assert commands, f"{name} instructs no gh/git command — parser broke?"
+        assert commands, f"{name} instructs no gh/git/python3 command — parser broke?"
         for command in sorted(commands):
             # A deny hit is checked before the exemptions: an exemption excuses
             # a missing allow rule, never a command no mode can run.
@@ -894,3 +896,18 @@ def test_implementer_agent_forbids_staging_and_committing() -> None:
     assert "**no `git add`, no `git commit`**" in command, (
         "/implement step 3 must keep repeating the no-commit rule the agent file states"
     )
+
+
+# Stock macOS and many Linux images ship no bare `python`; the step scripts
+# are stdlib-only, so the commands must call them with `python3`.
+def test_command_docs_call_pr_review_steps_with_python3() -> None:
+    bare = re.compile(r"(?<!\w)python scripts/pr_review_steps")
+    offenders = [
+        str(p.relative_to(REPO_ROOT))
+        for p in (REPO_ROOT / ".claude").rglob("*.md")
+        if bare.search(p.read_text())
+    ]
+    assert not offenders, f"bare `python scripts/pr_review_steps` in {offenders}"
+    agents = " ".join((REPO_ROOT / "AGENTS.md").read_text().split())
+    assert "in an interactive session, the review loop" not in agents
+    assert "autonomous runs included" in agents
