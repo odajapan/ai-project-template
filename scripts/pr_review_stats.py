@@ -4,7 +4,7 @@
 ``/pr-review`` step 9 appends one HTML comment per run to the PR body::
 
     <!-- pr-review: date=2026-11-29 level=low mode=fix rounds=3 findings=7
-         fixed=5 asked=1 no_action=1 head=4472def -->
+         fixed=5 asked=1 no_action=1 verified=1 overturned=0 head=4472def -->
 
 (on one line). The comment does not render, so the body reads the same; this
 script reads the comments back with ``gh pr list --json`` and prints one row
@@ -40,9 +40,22 @@ FIELDS = (
     "fixed",
     "asked",
     "no_action",
+    "verified",
+    "overturned",
     "head",
 )
-INT_FIELDS = ("rounds", "findings", "fixed", "asked", "no_action")
+INT_FIELDS = (
+    "rounds",
+    "findings",
+    "fixed",
+    "asked",
+    "no_action",
+    "verified",
+    "overturned",
+)
+# Step 7's verifier counts were added after the first records were written;
+# a marker without them is an older run, not a malformed one.
+OPTIONAL_FIELDS = ("verified", "overturned")
 PR_STATES = ("merged", "open", "closed", "all")
 
 _MARKER = re.compile(rf"<!--\s*{re.escape(MARKER_PREFIX)}\s*(.*?)\s*-->", re.S)
@@ -64,6 +77,8 @@ class Run:
     fixed: int
     asked: int
     no_action: int
+    verified: int | None
+    overturned: int | None
     head: str
 
 
@@ -79,12 +94,21 @@ def runs_from_pr(pr: dict[str, Any]) -> tuple[list[Run], list[str]]:
     runs: list[Run] = []
     warnings: list[str] = []
     for index, fields in enumerate(parse_markers(pr.get("body", "")), start=1):
-        missing = [key for key in FIELDS if key not in fields]
+        missing = [
+            key for key in FIELDS if key not in fields and key not in OPTIONAL_FIELDS
+        ]
         if missing:
             warnings.append(f"#{pr['number']} run {index}: missing {missing}")
             continue
+        present = [key for key in OPTIONAL_FIELDS if key in fields]
+        if present and len(present) < len(OPTIONAL_FIELDS):
+            warnings.append(
+                f"#{pr['number']} run {index}: has {present} without "
+                f"{[key for key in OPTIONAL_FIELDS if key not in fields]}"
+            )
+            continue
         try:
-            counts = {key: int(fields[key]) for key in INT_FIELDS}
+            counts = {key: int(fields[key]) for key in INT_FIELDS if key in fields}
         except ValueError as exc:
             warnings.append(f"#{pr['number']} run {index}: {exc}")
             continue
@@ -97,7 +121,13 @@ def runs_from_pr(pr: dict[str, Any]) -> tuple[list[Run], list[str]]:
                 level=fields["level"],
                 mode=fields["mode"],
                 head=fields["head"],
-                **counts,
+                rounds=counts["rounds"],
+                findings=counts["findings"],
+                fixed=counts["fixed"],
+                asked=counts["asked"],
+                no_action=counts["no_action"],
+                verified=counts.get("verified"),
+                overturned=counts.get("overturned"),
             )
         )
     return runs, warnings
@@ -143,10 +173,26 @@ def _share(part: int, whole: int) -> str:
     return f"{part} ({100 * part // whole}%)" if whole else "0"
 
 
+def _cell(count: int | None) -> str:
+    return "-" if count is None else str(count)
+
+
 def render(runs: list[Run], unrecorded: list[int], warnings: list[str]) -> str:
     """The per-run table followed by the totals."""
 
-    header = ("PR", "date", "level", "mode", "rounds", "find", "fix", "ask", "none")
+    header = (
+        "PR",
+        "date",
+        "level",
+        "mode",
+        "rounds",
+        "find",
+        "fix",
+        "ask",
+        "none",
+        "verif",
+        "over",
+    )
     rows = [
         (
             f"#{run.number}",
@@ -158,6 +204,8 @@ def render(runs: list[Run], unrecorded: list[int], warnings: list[str]) -> str:
             str(run.fixed),
             str(run.asked),
             str(run.no_action),
+            _cell(run.verified),
+            _cell(run.overturned),
         )
         for run in sorted(runs, key=lambda run: (run.number, run.date))
     ]
@@ -190,6 +238,16 @@ def render(runs: list[Run], unrecorded: list[int], warnings: list[str]) -> str:
         f"asked {_share(sum(r.asked for r in runs), findings)}, "
         f"no action {_share(sum(r.no_action for r in runs), findings)}",
     ]
+    checked = [run for run in runs if run.verified is not None]
+    verified = sum(run.verified or 0 for run in checked)
+    overturned = sum(run.overturned or 0 for run in checked)
+    verifier_line = (
+        f"verified: {verified} No-action items sent to the verifier over "
+        f"{len(checked)} runs; overturned {_share(overturned, verified)}"
+    )
+    if len(checked) < len(runs):
+        verifier_line += f"; {len(runs) - len(checked)} runs predate the field"
+    lines.append(verifier_line)
     if unrecorded:
         lines.append("unrecorded: " + ", ".join(f"#{n}" for n in unrecorded))
     if warnings:

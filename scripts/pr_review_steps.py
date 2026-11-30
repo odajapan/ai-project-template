@@ -21,7 +21,8 @@ exit 1 means the command must stop, and the object carries ``error``::
     python scripts/pr_review_steps.py done-when --pr-file pr.json --run
     python scripts/pr_review_steps.py record --pr-file pr.json --level low \\
         --mode fix --rounds 2 --findings 3 --fixed 2 --asked 1 \\
-        --no-action 0 --head <sha> [--pushed-from <sha>]
+        --no-action 0 --verified 1 --overturned 0 --head <sha> \\
+        [--pushed-from <sha>]
 
 Only ``record`` writes anything (the PR body, through ``gh pr edit``) and
 only ``done-when --run`` executes a command from the PR body — and only one
@@ -619,6 +620,11 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
     negative = [name for name in stats.INT_FIELDS if getattr(args, name) < 0]
     if negative:
         raise Stop(f"counts cannot be negative: {negative}")
+    if args.overturned > args.verified:
+        raise Stop(
+            f"overturned ({args.overturned}) cannot exceed verified "
+            f"({args.verified}): only an item the verifier saw can be overturned"
+        )
     fields = {key: getattr(args, key) for key in stats.FIELDS}
     return record(int(pr["number"]), fields, pushed_from=args.pushed_from)
 

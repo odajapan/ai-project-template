@@ -384,7 +384,8 @@ graph vocabulary"):
   the next `/start-task` begins under that constraint.
 - **Records** — every `/pr-review` run but `ultra` appends one HTML
   comment to the PR body (`<!-- pr-review: … -->`: date, level, mode,
-  rounds, and the findings / Fix / Ask / No-action counts with the head
+  rounds, the findings / Fix / Ask / No-action counts, how many
+  No-action items the verifier checked and overturned, and the head
   SHA). It does not render; `scripts/pr_review_stats.py` reads the
   comments back through `gh pr list` and prints the per-run table and
   totals, so how many rounds a PR takes is measured, not remembered.
