@@ -82,14 +82,19 @@ writes are the agent's edits in the tree and the scratchpad file below.
    (`exit_code` 0) or ✗ per command line and `make check`'s exit code.
    - Every runnable command line ✓ and `make check` exited 0: the loop
      is done — go to step 6.
-   - Otherwise apply the stop conditions, in this order. **Scope**,
-     measured from the branch point so that nothing the agent staged
-     or committed despite the brief drops out of the count: with
-     `base=$(git merge-base main HEAD)`, `git diff --shortstat $base`
-     plus the lines of untracked files exceeds 500 lines, or the files
-     in `git diff --name-only $base` plus the untracked ones that lie
-     outside the declaration's In scope exceed 3 → stop, "scope
-     limit". **Repeated failure**: a command line failed in this round
+   - Otherwise apply the stop conditions, in this order. **Scope** is
+     the declaration's own stop condition — more than 3 files or 500
+     lines *beyond the In scope set* — measured from the branch point,
+     so that nothing the agent staged or committed despite the brief
+     drops out of the count, and in one Bash call, since a shell
+     variable does not survive to the next: with
+     `base=$(git merge-base main HEAD)`, take the files in
+     `git diff --name-only $base` plus the untracked ones, keep those
+     outside In scope, and stop with "scope limit" when they exceed 3
+     or when `git diff --shortstat $base -- <those files>` plus the
+     lines of the untracked ones among them exceeds 500 (insertions
+     and deletions). Work inside the declared files, however large,
+     is not a scope stop. **Repeated failure**: a command line failed in this round
      and the previous one with the same `failure_signature` — the
      script's summary of a failure (the failing tests' ids, or the
      tail with digits masked), so a new timing is not a new failure
