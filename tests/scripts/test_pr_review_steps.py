@@ -727,6 +727,58 @@ def test_main_done_when_run_executes_only_allowlisted_commands(
     assert ["rg", "--pre", "cat", ".env"] not in procs.calls
 
 
+def test_main_done_when_body_file_runs_the_local_declaration(
+    procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    procs.answer("git", "rev-parse", "--show-toplevel", out=f"{tmp_path}\n")
+    procs.answer("make", "check", out="ok\n")
+    procs.answer(sys.executable, "-m", "pytest", out="2 passed\n")
+    body_file = tmp_path / "done-when.md"
+    body_file.write_text(BODY)
+    code, result = _main(["done-when", "--body-file", str(body_file), "--run"], capsys)
+    assert code == 0
+    assert result["status"] == "ok"
+    # Same typing and allowlist as the PR-body form; a local file is never a
+    # fork's, so every allowlisted command runs.
+    assert [item["kind"] for item in result["items"]] == [
+        "command", "command", "manual", "command", "untyped", "untyped",
+    ]  # fmt: skip
+    assert [item.get("exit_code") for item in result["items"]] == [
+        0, 0, None, None, None, None,
+    ]  # fmt: skip
+    assert result["items"][3]["reason"] == "not run (not on the allowlist)"
+    assert ["rg", "--pre", "cat", ".env"] not in procs.calls
+
+
+def test_main_done_when_body_file_stops_on_a_missing_file(
+    procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code, result = _main(
+        ["done-when", "--body-file", str(tmp_path / "absent.md")], capsys
+    )
+    assert code == 1
+    assert "absent.md" in result["error"]
+    assert procs.calls == []
+
+
+def test_main_done_when_body_file_and_pr_file_are_exclusive(
+    procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pr_file = tmp_path / "pr.json"
+    pr_file.write_text(json.dumps(_pr()))
+    body_file = tmp_path / "done-when.md"
+    body_file.write_text(BODY)
+    code, result = _main(
+        ["done-when", "--pr-file", str(pr_file), "--body-file", str(body_file)],
+        capsys,
+    )
+    assert code == 1
+    assert "not allowed with" in result["error"]
+    code, result = _main(["done-when"], capsys)
+    assert code == 1
+    assert "required" in result["error"]
+
+
 def test_main_done_when_without_run_touches_nothing(
     procs: FakeProcs, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

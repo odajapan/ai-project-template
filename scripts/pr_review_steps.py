@@ -19,6 +19,7 @@ exit 1 means the command must stop, and the object carries ``error``::
     python scripts/pr_review_steps.py parse-args -- low --no-fix
     python scripts/pr_review_steps.py check-tree --mode fix --pr-file pr.json
     python scripts/pr_review_steps.py done-when --pr-file pr.json --run
+    python scripts/pr_review_steps.py done-when --body-file done-when.md --run
     python scripts/pr_review_steps.py record --pr-file pr.json --level low \\
         --mode fix --rounds 2 --findings 3 --fixed 2 --asked 1 \\
         --no-action 0 --verified 1 --overturned 0 --head <sha> \\
@@ -27,6 +28,11 @@ exit 1 means the command must stop, and the object carries ``error``::
 Only ``record`` writes anything (the PR body, through ``gh pr edit``) and
 only ``done-when --run`` executes a command from the PR body — and only one
 the allowlist admits. Everything else reads ``gh`` and ``git``.
+
+``done-when --body-file`` is the same check on a local file instead of the
+PR: ``/implement`` writes the scope declaration's ``## Done when`` section to
+the scratchpad and runs it before any PR exists, so the task's definition of
+done is the loop's exit condition and not only the review's.
 """
 
 from __future__ import annotations
@@ -543,6 +549,13 @@ def _load_pr(path: str) -> dict[str, Any]:
     return pr
 
 
+def _read_body(path: str) -> str:
+    try:
+        return Path(path).read_text()
+    except OSError as exc:
+        raise Stop(f"cannot read the Done-when file {path}: {exc}") from exc
+
+
 class _Parser(argparse.ArgumentParser):
     """Usage errors become a Stop, so every exit-1 output is the same JSON shape."""
 
@@ -570,8 +583,13 @@ def _build_parser() -> argparse.ArgumentParser:
     p_tree.add_argument("--mode", choices=MODES, required=True)
     p_tree.add_argument("--pr-file", required=True, help="output of resolve")
 
-    p_done = sub.add_parser("done-when", help="step 5")
-    p_done.add_argument("--pr-file", required=True, help="output of resolve")
+    p_done = sub.add_parser("done-when", help="step 5 (and the /implement check)")
+    done_source = p_done.add_mutually_exclusive_group(required=True)
+    done_source.add_argument("--pr-file", help="output of resolve")
+    done_source.add_argument(
+        "--body-file",
+        help="a local file holding the `## Done when` section (/implement)",
+    )
     p_done.add_argument(
         "--run", action="store_true", help="run the allowlisted commands"
     )
@@ -607,11 +625,15 @@ def _dispatch(argv: list[str]) -> dict[str, Any]:
     if args.command == "check-tree":
         return check_tree(_load_pr(args.pr_file), args.mode)
     if args.command == "done-when":
-        pr = _load_pr(args.pr_file)
-        result = classify_done_when(
-            str(pr.get("body") or ""),
-            cross_repository=bool(pr.get("isCrossRepository")),
-        )
+        if args.body_file:
+            # A local file is this checkout's own declaration, never a fork's.
+            result = classify_done_when(_read_body(args.body_file))
+        else:
+            pr = _load_pr(args.pr_file)
+            result = classify_done_when(
+                str(pr.get("body") or ""),
+                cross_repository=bool(pr.get("isCrossRepository")),
+            )
         if args.run:
             top = run(["git", "rev-parse", "--show-toplevel"]).strip()
             run_done_when_commands(result, Path(top))
