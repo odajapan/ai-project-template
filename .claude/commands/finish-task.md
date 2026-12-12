@@ -69,14 +69,17 @@ Steps:
      A CI failure is not a review finding whichever head it hit: finish
      the review, then leave the fix to the human.
    `/land` waits for CI itself, so nobody needs to poll it afterwards.
-   Do not run `gh pr merge` — merging is a human decision.
+   Do not run `gh pr merge` — merging is `/land`, started by the human
+   or by the merge gate in `AGENTS.md` → Delegated decisions.
 8. After the human has merged the PR and any follow-through (pipeline
    re-runs, deploys) is done, write the handoff to memory (merged PR
    and SHA, remaining plan, open manual steps, learning-edge
    candidates), then proactively suggest `/clear` with a one-line
    handoff — a summary for the human, who resumes with "next" — per the
    "Session hygiene" section in CLAUDE.md. Never suggest it mid-task
-   or while anything is still running.
+   or while anything is still running. Under `AGENTS.md` → Delegated
+   decisions, `/land` itself runs once its merge gate holds, and the
+   session goes on to the next task instead of waiting for `/clear`.
 
 If any step blocks and the cause is non-obvious, stop and ask before
 guessing.

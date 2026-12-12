@@ -81,7 +81,10 @@ project moved (the doc's `local_path`).
    from earlier syncs are not units; the baseline already passed them.
 6. **Present the review table** (doc: "The review table") and **stop**.
    Interactive: wait for the human's picks; the proposal column is only
-   the default, and "take the defaults" is a valid answer.
+   the default, and "take the defaults" is a valid answer. Under
+   `AGENTS.md` → Delegated decisions, take the proposals as the picks
+   and go on — except a unit on its always-ask list (one that loosens
+   a guardrail), which waits for the human.
    **Autonomous runs stop here for good**: the table is the report, no
    branch is pushed, the baseline does not move.
 7. **Port the picks**, one commit per unit in template order, with the

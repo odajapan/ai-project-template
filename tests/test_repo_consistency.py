@@ -911,3 +911,50 @@ def test_command_docs_call_pr_review_steps_with_python3() -> None:
     agents = " ".join((REPO_ROOT / "AGENTS.md").read_text().split())
     assert "in an interactive session, the review loop" not in agents
     assert "autonomous runs included" in agents
+
+
+# Delegated decisions (AGENTS.md): the command files and CLAUDE.md defer to
+# that section by name, so a rename would leave them pointing at nothing and
+# sessions would fall back to asking. The always-ask list is what keeps the
+# delegation safe; each guard below names one entry it must keep.
+DELEGATION_HEADING = "## Delegated decisions"
+DELEGATION_REFERRERS = (
+    "CLAUDE.md",
+    ".claude/commands/land.md",
+    ".claude/commands/start-task.md",
+    ".claude/commands/finish-task.md",
+    ".claude/commands/template-sync.md",
+)
+ALWAYS_ASK_GUARDS = (
+    "Spending money",
+    "irreversible",
+    "Sending anything outside the repo",
+    "terms-of-service",
+    "loosens one of them",
+    "A merge whose gate above does not hold",
+)
+
+
+def _delegation_section() -> str:
+    text = (REPO_ROOT / "AGENTS.md").read_text()
+    assert DELEGATION_HEADING in text
+    return text.split(DELEGATION_HEADING, 1)[1].split("\n## ", 1)[0]
+
+
+@pytest.mark.parametrize("name", DELEGATION_REFERRERS)
+def test_delegation_referrers_name_the_agents_md_section(name: str) -> None:
+    _delegation_section()
+    text = " ".join((REPO_ROOT / name).read_text().split())
+    assert "`AGENTS.md` → Delegated decisions" in text
+
+
+def test_delegation_always_ask_list_keeps_its_guards() -> None:
+    always_ask = _delegation_section().split("**Always ask", 1)[1]
+    flat = " ".join(always_ask.split())
+    missing = [guard for guard in ALWAYS_ASK_GUARDS if guard not in flat]
+    assert not missing
+
+
+def test_delegation_keeps_autonomous_runs_from_merging() -> None:
+    section = " ".join(_delegation_section().split())
+    assert "they still never merge" in section

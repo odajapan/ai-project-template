@@ -99,7 +99,9 @@ Steps:
 Do not start editing files until the user confirms the scope — except in
 an autonomous run, which cannot wait: emit the declaration with its
 `(assumed)` lines and proceed; the human reviews those criteria in the PR
-body instead.
+body instead. Under `AGENTS.md` → Delegated decisions, do the same in an
+interactive session: emit the declaration and start, unless the task
+touches the always-ask list.
 
 Once the scope stands, `/implement` drives the work from it: the
 `implementer` agent works, the Done-when command lines and `make check`
