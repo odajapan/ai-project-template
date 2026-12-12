@@ -936,6 +936,7 @@ ALWAYS_ASK_GUARDS = (
     "loosens one of them",
     "A merge whose gate above does not hold",
     "deploys to a live service",
+    "narrows this always-ask list",
 )
 
 

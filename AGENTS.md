@@ -189,7 +189,8 @@ baseline in `.claude/template-sync.ini` records the template commit this
 project has reviewed up to; `/template-sync` (Claude Code) or the manual
 procedure in [docs/TEMPLATE_SYNC.md](docs/TEMPLATE_SYNC.md) lists the
 template PRs since then, classifies each (harness / gate / deps /
-scaffold / docs / pruned), and ports the ones the human picks — one
+scaffold / docs / pruned), and ports the ones the human picks (or, under
+**Delegated decisions**, the ones it proposes) — one
 commit per template PR, the rest recorded in the ini with a reason. A
 session-start hook and the `/start-task` / `/land` milestones print a
 one-line notice when the template has moved; nothing syncs on its own,
@@ -287,6 +288,9 @@ stricter rules, and they still never merge.
 - Secrets, credentials, permissions, sandbox, `.claude/settings.json` deny
   rules, branch protection, CI gates — and any `/template-sync` unit that
   loosens one of them
+- Any change that narrows this always-ask list, loosens the `/land` merge
+  gate above, or widens what this section delegates — whether made in a
+  task or adopted through `/template-sync`
 - A merge whose gate above does not hold, or one that deploys to a live
   service (a project with `.github/workflows/deploy.yml` and
   `DEPLOY_ENABLED=true`)
