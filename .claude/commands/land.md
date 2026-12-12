@@ -11,7 +11,8 @@ Run when a human has decided a PR is ready to merge, or when the merge
 gate in `AGENTS.md` → Delegated decisions holds. Claude performs the
 full landing sequence so nobody hand-pastes `gh`/`git` commands.
 
-Only use interactively. **Autonomous runs
+Only use in a session a human can answer — interactive, or under
+Delegated decisions. **Autonomous runs
 (`--dangerously-skip-permissions`) must never merge** — open the PR and
 stop. See `AGENTS.md` → Branch, commit & PR workflow.
 

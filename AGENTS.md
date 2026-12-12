@@ -160,7 +160,7 @@ These apply to every agent, unconditionally:
   Verification steps, Related issues, Checklist — paste the `make check`
   output under Test results; `tests/test_repo_consistency.py` keeps this
   list and the template's headings in step)
-- **Merging is human-initiated, not autonomous.** In an interactive
+- **Merging is human-initiated or delegated, never autonomous.** In an interactive
   session, when the human says a PR is ready (e.g. via `/land`) — or
   when the merge gate under **Delegated decisions** holds — Claude
   may run `gh pr merge`. The authoritative gate is **GitHub branch
@@ -248,20 +248,25 @@ line and proceeds** instead. The human reads that line later; the gates
 (`make check`, CI, branch protection, `/pr-review`) are what stop bad work,
 not a question.
 
-This applies to sessions a human started (interactive or watched remotely).
-Autonomous runs (`--dangerously-skip-permissions`) keep their stricter rules:
-they still never merge.
+This applies to sessions a human can still answer — at the keyboard, or
+through the Claude app or Remote Control — because the always-ask list needs
+someone to ask. A session nobody can answer (`--dangerously-skip-permissions`
+or unattended) is an autonomous run even if a human started it: it keeps the
+stricter rules, and they still never merge.
 
 **Delegated — proceed on your own recommendation:**
 
 - Choosing between options when one is marked as recommended, including the
-  next task from the handoff plan in memory
+  next task from the handoff plan in memory. A `/pr-review` "Needs your
+  decision" item is not such an option: its Recommendation line delegates
+  nothing
 - Confirming a `/start-task` scope: emit the declaration and start; any
   `Done when` line the human did not state is marked `(assumed)`
 - `/land`, once all of these hold: every required check is green,
   `mergeStateStatus` is `CLEAN`, the PR's `/pr-review` report has an empty
-  Fix bucket and nothing waiting on the human, and no `Done when` line is
-  failing
+  Fix bucket and nothing waiting on the human, its last fixes were
+  re-reviewed (it did not stop on "Markdown-only round 2", whose fixes rely
+  on a human reading the diff), and no `Done when` line is failing
 - After a merge: write the handoff to memory (as for `/clear`), then start
   the next task in the plan. Only the human can type `/clear`; suggest it in
   one line, do not wait for it

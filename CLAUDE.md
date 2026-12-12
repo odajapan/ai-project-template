@@ -27,9 +27,9 @@ and reads *or writes* of real `.env` files and `secrets/`. **Merging is not
 blocked by a deny rule** — the authoritative gate is GitHub branch protection
 (`docs/branch-protection.md`). Autonomous runs open the PR, run
 `/pr-review` (fix loop included; the report is posted to the PR when a
-human must act on it), and stop — they never merge. Sessions a human
-started follow `AGENTS.md` → Delegated decisions: they `/land` on their
-own once its merge gate holds.
+human must act on it), and stop — they never merge, even when a human
+started them. Sessions a human can still answer follow `AGENTS.md` →
+Delegated decisions: they `/land` on their own once its merge gate holds.
 
 **Permission rules are tripwires, not a security boundary.** They match the
 command text as a prefix: `Bash(rm -rf:*)` does not see `/bin/rm -rf` or
