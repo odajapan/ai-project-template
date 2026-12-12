@@ -266,7 +266,9 @@ stricter rules, and they still never merge.
   `mergeStateStatus` is `CLEAN`, the PR's `/pr-review` report has an empty
   Fix bucket and nothing waiting on the human, its last fixes were
   re-reviewed (it did not stop on "Markdown-only round 2", whose fixes rely
-  on a human reading the diff), and no `Done when` line is failing
+  on a human reading the diff), the head that report recorded is the PR's
+  current head (a commit pushed after the review was never reviewed), and
+  no `Done when` line is failing
 - After a merge: write the handoff to memory (as for `/clear`), then start
   the next task in the plan. Only the human can type `/clear`; suggest it in
   one line, do not wait for it
@@ -285,7 +287,9 @@ stricter rules, and they still never merge.
 - Secrets, credentials, permissions, sandbox, `.claude/settings.json` deny
   rules, branch protection, CI gates — and any `/template-sync` unit that
   loosens one of them
-- A merge whose gate above does not hold
+- A merge whose gate above does not hold, or one that deploys to a live
+  service (a project with `.github/workflows/deploy.yml` and
+  `DEPLOY_ENABLED=true`)
 - A choice with no clear recommendation, or one the agent itself marks as
   needing the human
 

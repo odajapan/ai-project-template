@@ -932,6 +932,7 @@ ALWAYS_ASK_GUARDS = (
     "terms-of-service",
     "loosens one of them",
     "A merge whose gate above does not hold",
+    "deploys to a live service",
 )
 
 
