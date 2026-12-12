@@ -160,8 +160,9 @@ These apply to every agent, unconditionally:
   Verification steps, Related issues, Checklist — paste the `make check`
   output under Test results; `tests/test_repo_consistency.py` keeps this
   list and the template's headings in step)
-- **Merging is human-initiated, not autonomous.** In an interactive
-  session, when the human says a PR is ready (e.g. via `/land`), Claude
+- **Merging is human-initiated or delegated, never autonomous.** In an interactive
+  session, when the human says a PR is ready (e.g. via `/land`) — or
+  when the merge gate under **Delegated decisions** holds — Claude
   may run `gh pr merge`. The authoritative gate is **GitHub branch
   protection** (required CI + review — see `docs/branch-protection.md`),
   not the local permission rules. **Autonomous runs
@@ -188,7 +189,8 @@ baseline in `.claude/template-sync.ini` records the template commit this
 project has reviewed up to; `/template-sync` (Claude Code) or the manual
 procedure in [docs/TEMPLATE_SYNC.md](docs/TEMPLATE_SYNC.md) lists the
 template PRs since then, classifies each (harness / gate / deps /
-scaffold / docs / pruned), and ports the ones the human picks — one
+scaffold / docs / pruned), and ports the ones the human picks (or, under
+**Delegated decisions**, the ones it proposes) — one
 commit per template PR, the rest recorded in the ini with a reason. A
 session-start hook and the `/start-task` / `/land` milestones print a
 one-line notice when the template has moved; nothing syncs on its own,
@@ -230,6 +232,71 @@ without which merge-triggered deploys are skipped.
 ## Uncertainty handling
 
 - When a design decision is ambiguous, do **not** pick one and proceed — list the
-  options with trade-offs and ask the human
+  options with trade-offs and ask the human. **Delegated decisions** below
+  narrows this: when you have a recommendation and the decision is not on its
+  always-ask list, state the recommendation and proceed
 - When unsure whether a library API is current, fetch the docs or ask rather than
   guessing — never assume from training data
+
+---
+
+## Delegated decisions
+
+The human runs several agent sessions at once and has delegated routine
+decisions to them. Where a session would stop only to ask "may I proceed?"
+and it already has a recommendation, it **states the recommendation in one
+line and proceeds** instead. The human reads that line later; the gates
+(`make check`, CI, branch protection, `/pr-review`) are what stop bad work,
+not a question.
+
+This applies to sessions a human can still answer — at the keyboard, or
+through the Claude app or Remote Control — because the always-ask list needs
+someone to ask. A session nobody can answer (`--dangerously-skip-permissions`
+or unattended) is an autonomous run even if a human started it: it keeps the
+stricter rules, and they still never merge.
+
+**Delegated — proceed on your own recommendation:**
+
+- Choosing between options when one is marked as recommended, including the
+  next task from the handoff plan in memory. A `/pr-review` "Needs your
+  decision" item is not such an option: its Recommendation line delegates
+  nothing
+- Confirming a `/start-task` scope: emit the declaration and start; any
+  `Done when` line the human did not state is marked `(assumed)`
+- `/land`, once all of these hold: every required check is green,
+  `mergeStateStatus` is `CLEAN`, the PR's `/pr-review` report has an empty
+  Fix bucket and nothing waiting on the human, its last fixes were
+  re-reviewed (it did not stop on "Markdown-only round 2", whose fixes rely
+  on a human reading the diff), the head that report recorded is the PR's
+  current head (a commit pushed after the review was never reviewed), and
+  no `Done when` line is failing
+- After a merge: write the handoff to memory (as for `/clear`), then start
+  the next task in the plan. Only the human can type `/clear`; suggest it in
+  one line, do not wait for it
+- `/template-sync`: take the review table's proposals (Adopt / Adapt / Skip)
+  as the picks, except for units on the always-ask list
+
+**Always ask — never delegated:**
+
+- Spending money: billable or paid APIs and services, buying, selling,
+  listing, or accepting offers
+- Deleting or rewriting data, or anything irreversible (`data/raw/`,
+  `models/`, production data, history rewrites)
+- Sending anything outside the repo: email, posts, messages, uploads,
+  comments to third parties (the review loop's own PR comments are fine)
+- Legal, licensing, or terms-of-service judgments
+- Secrets, credentials, permissions, sandbox, `.claude/settings.json` deny
+  rules, branch protection, CI gates — and any `/template-sync` unit that
+  loosens one of them
+- Any change that narrows this always-ask list, loosens the `/land` merge
+  gate above, or widens what this section delegates — whether made in a
+  task or adopted through `/template-sync`
+- A merge whose gate above does not hold, or one that deploys to a live
+  service (a project with `.github/workflows/deploy.yml` and
+  `DEPLOY_ENABLED=true`)
+- A choice with no clear recommendation, or one the agent itself marks as
+  needing the human
+
+The stop conditions under **Scope & stop conditions** still stop the work.
+A project that wants every decision routed to the human skips this section
+in `/template-sync` and records the reason in its ledger.

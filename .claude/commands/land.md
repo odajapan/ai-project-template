@@ -7,10 +7,12 @@ allowed-tools:
 
 # /land — merge a PR and tidy up
 
-Run when a human has decided a PR is ready to merge. Claude performs the
+Run when a human has decided a PR is ready to merge, or when the merge
+gate in `AGENTS.md` → Delegated decisions holds. Claude performs the
 full landing sequence so nobody hand-pastes `gh`/`git` commands.
 
-Only use interactively. **Autonomous runs
+Only use in a session a human can answer — interactive, or under
+Delegated decisions. **Autonomous runs
 (`--dangerously-skip-permissions`) must never merge** — open the PR and
 stop. See `AGENTS.md` → Branch, commit & PR workflow.
 
@@ -70,7 +72,11 @@ main`.
    tree is clean and nothing is still running, propose `/clear` with a
    one-line handoff — a summary of that record for the human, who
    starts the next session with "next". If the drift check reported
-   anything, put it in memory and in the handoff line.
+   anything, put it in memory and in the handoff line. Under
+   `AGENTS.md` → Delegated decisions, do not wait for the `/clear`:
+   start the next task in the plan (a template drift notice makes
+   `/template-sync` that task).
 
 If any step blocks and the cause is non-obvious, stop and report before
-guessing. Never use `gh pr merge` outside this human-initiated flow.
+guessing. Never use `gh pr merge` outside this flow — started by the
+human, or by the Delegated decisions merge gate.

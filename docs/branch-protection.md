@@ -45,7 +45,8 @@ mistakes from landing even if a local guard is bypassed.
 
 > **Branch protection is now the only enforced merge control.** The
 > `.claude/settings.json` deny on `gh pr merge` has been removed so that
-> Claude can land PRs interactively when the human asks (via `/land`).
+> Claude can land PRs interactively when the human asks (via `/land`), or
+> on its own once the merge gate in `AGENTS.md` → Delegated decisions holds.
 > Nothing in the repo mechanically prevents a merge anymore — enabling
 > the protection below on `main` is **required**, not optional.
 
@@ -55,7 +56,11 @@ A safe autonomous configuration looks like:
 2. CI (`.github/workflows/ci.yml`) runs `make check` on every PR.
 3. Claude works on a `claude/*` branch, opens a PR, and **stops**.
 4. A human reviews the PR and merges it — `/land <pr>` in an interactive
-   Claude session, or the merge button.
+   Claude session, or the merge button. A session the human can still
+   answer may also `/land` on its own under `AGENTS.md` → Delegated
+   decisions; with the solo variant's zero required approvals, the
+   required CI checks are then the only gate GitHub enforces, so keep
+   them on.
 
 ## Applying it from the command line
 

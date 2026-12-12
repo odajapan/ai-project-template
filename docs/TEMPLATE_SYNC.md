@@ -141,7 +141,9 @@ both treat a missing file as an opt-out.
    that);
    missing at `$m^1` → **new** (the template added it).
 6. **Propose, then wait.** Present the table below and stop. The human
-   picks; the proposal column is only the default. An autonomous run
+   picks; the proposal column is only the default. Under `AGENTS.md` →
+   Delegated decisions the proposals are the picks and the review goes
+   on, except for a unit on its always-ask list. An autonomous run
    (`--dangerously-skip-permissions`) stops here with the table as its
    report — it never adopts or advances the baseline on its own.
 7. **Port the chosen units,** one commit per unit, in template order.

@@ -475,4 +475,5 @@ user to decide.
   cost up to ten reviews, plus up to three opus `verifier` calls per
   round when it set findings aside as not a problem. Use `--no-fix`
   when you only want the findings.
-- Never merge — merging stays with `/land` and a human.
+- Never merge from this command — merging is `/land`, started by the
+  human or by the merge gate in `AGENTS.md` → Delegated decisions.

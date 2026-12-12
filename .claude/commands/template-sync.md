@@ -1,5 +1,5 @@
 ---
-description: Review what changed in the upstream template since this project's baseline, port the changes the human picks, and advance the baseline (--check: drift notice only; --init: set the baseline).
+description: Review what changed in the upstream template since this project's baseline, port the changes the human picks (or, under Delegated decisions, the proposals), and advance the baseline (--check: drift notice only; --init: set the baseline).
 argument-hint: "[--check | --init [<template-ref>]]"
 allowed-tools:
   - Bash
@@ -81,7 +81,12 @@ project moved (the doc's `local_path`).
    from earlier syncs are not units; the baseline already passed them.
 6. **Present the review table** (doc: "The review table") and **stop**.
    Interactive: wait for the human's picks; the proposal column is only
-   the default, and "take the defaults" is a valid answer.
+   the default, and "take the defaults" is a valid answer. Under
+   `AGENTS.md` → Delegated decisions, take the proposals as the picks
+   and go on — except a unit that touches anything on its always-ask
+   list (money, irreversible changes, outbound sends, legal terms, a
+   loosened guardrail or delegation rule, a deploy), which waits for the
+   human.
    **Autonomous runs stop here for good**: the table is the report, no
    branch is pushed, the baseline does not move.
 7. **Port the picks**, one commit per unit in template order, with the
