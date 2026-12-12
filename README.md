@@ -465,7 +465,8 @@ session being able to do anything genuinely dangerous. The guardrails:
 4. **Inside the session**:
    - `/start-task <task-name>` — sync `main`, cut `claude/<task>`,
      re-read the rules, declare scope. An interactive session stops
-     here for the human to confirm; an autonomous run cannot wait, so
+     here for the human to confirm (under `AGENTS.md` → Delegated
+     decisions it states the scope and starts); an autonomous run cannot wait, so
      it derives the `Done when` lines itself, marks each `(assumed)`,
      and proceeds — the human reviews those criteria in the PR body.
    - `/implement` — the `implementer` agent works from the Done-when
@@ -478,8 +479,10 @@ session being able to do anything genuinely dangerous. The guardrails:
 5. **A human decides the merge.** The autonomous run never runs
    `gh pr merge`; it ends at the review's report. Merging happens later, in an
    interactive session, when the human says the PR is ready — usually
-   `/land <pr>`, which merges, syncs `main`, and cleans up. Branch
-   protection on `main` is what enforces this, not a local rule.
+   `/land <pr>`, which merges, syncs `main`, and cleans up — or in a
+   session the human can still answer, once the merge gate in
+   `AGENTS.md` → Delegated decisions holds. Branch protection on `main`
+   is what enforces this, not a local rule.
 
 ### Checklist before launching
 

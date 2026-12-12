@@ -924,6 +924,9 @@ DELEGATION_REFERRERS = (
     ".claude/commands/start-task.md",
     ".claude/commands/finish-task.md",
     ".claude/commands/template-sync.md",
+    ".claude/commands/pr-review.md",
+    "docs/branch-protection.md",
+    "README.md",
 )
 ALWAYS_ASK_GUARDS = (
     "Spending money",
