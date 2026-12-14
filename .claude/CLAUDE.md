@@ -117,6 +117,9 @@ Slash commands (run inside Claude Code):
   re-reviews (max 10 reviews), and pushes; asks you only about what a
   revert cannot undo (flags: see the command file)
 - `/land [<pr>...]` — merge PR(s), retarget stacked children, sync main, and clean up
+- `/next [<task>]` — after `/clear`: read the handoff from memory, check it
+  against the repo, list open manual steps, and `/start-task` the next
+  task in the plan (typing just "next" does the same)
 - `/template-sync [--check | --init]` — review what the upstream template
   changed since this project's baseline, port the changes the human
   picks, advance the baseline (see `docs/TEMPLATE_SYNC.md`); a

@@ -67,7 +67,7 @@ at natural milestones** — but only when ALL of these hold:
   set), candidate constraints from the learning edge, and the PR number
   with its merge SHA. `/clear` erases the conversation, not memory, so
   the next session can start from the single word "next" (or the
-  user's equivalent) and pick up from there — nothing has to be pasted
+  user's equivalent; `/next` does the resuming) and pick up from there — nothing has to be pasted
   back in.
 
 Under `AGENTS.md` → Delegated decisions the session does not wait for

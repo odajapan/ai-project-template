@@ -146,6 +146,8 @@ reference skills, is in `.claude/CLAUDE.md`):
 - `/start-task <name>` → `/implement` → `/finish-task` → `/pr-review` →
   `/land` — the task lifecycle, from branch to merge; see "Task workflow
   at a glance"
+- `/next` — after `/clear`, resume from the handoff in memory and start
+  the next task in the plan
 - `/template-sync` — review and port what the upstream template changed
 - `/llm-test` — verify the Claude API works end-to-end
 - `/add-tool <name>` — scaffold a new `ToolDefinition`
