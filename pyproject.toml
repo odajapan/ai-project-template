@@ -17,7 +17,7 @@ requires-python = ">=3.12"
 # wrappers around these definitions for convenient installation).
 dependencies = [
   "click",
-  "python-dotenv>=1.2.4",
+  "python-dotenv>=1.2.5",
   "numpy",
   "pandas",
   "tqdm",
